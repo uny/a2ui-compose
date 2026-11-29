@@ -291,14 +291,32 @@ public fun EvaluationContext.evaluate(call: FunctionCall): JsonElement =
  * send it down. Either way the value has to be shaped like a `ValidationResult`, and one that is
  * not raises rather than being read as "invalid": a renderer cannot tell a failed check from a
  * malformed one by looking at a `false`.
+ *
+ * A [DataBinding] that the data model does not reach yet is valid: the check has not run. That is
+ * the only `null` read that way. A binding that holds an explicit JSON `null`, and a call that
+ * returns `null`, are invalid — the agent sent something, and it was not a validity.
  */
 public fun EvaluationContext.evaluateCheck(condition: BoundValue): ValidationResult {
     val value = evaluate(condition)
-    // A condition bound to a result the agent has not sent yet is not a failed check — it is a
-    // check that has not run. Reporting it as invalid would put an error on a field during the
-    // initial streaming phase, before the user has touched it, which is the case the protocol's
-    // progressive-rendering note asks a renderer to tolerate.
-    if (value is JsonNull) return ValidationResult(valid = true)
+    // **Only an absent path waits; every other `null` is a failed check.** The evaluator answers
+    // JSON `null` for three different things, and only the first is progressive rendering:
+    //
+    // 1. a `@path` whose `updateDataModel` has not arrived — the check has not run. Reporting it
+    //    as invalid would put an error on a field during the initial streaming phase, before the
+    //    user has touched it, which is the case the protocol's progressive-rendering note asks a
+    //    renderer to tolerate;
+    // 2. a `@path` that holds an explicit `null`, in an object or an array slot;
+    // 3. a call that returns `null` — `formatNumber` over a missing value, say.
+    //
+    // Reading (2) and (3) as valid left an action gated on the check enabled; the upstream SDKs
+    // fail both. The evaluator's answer cannot say which it saw, so (1) is told apart by looking
+    // the path up again the way `Evaluator.resolve` does: absent is Kotlin `null`, an explicit
+    // one is [JsonNull]. The pointer parsed once already, in the evaluation above.
+    if (value is JsonNull) {
+        val absent = condition is DataBinding &&
+            scope.resolve(dataModel, JsonPointer.parse(condition.path)) == null
+        return ValidationResult(valid = absent)
+    }
     if (value !is JsonObject) {
         throw A2uiFunctionException(
             "a check condition must evaluate to a ValidationResult object, but produced " +

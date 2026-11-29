@@ -518,6 +518,43 @@ class FunctionEvaluatorTest {
         assertTrue(loud.message!!.contains("severity"), loud.message!!)
     }
 
+    @Test
+    fun aConditionBoundToAnExplicitNullIsAFailedCheck() {
+        // #139: the agent sent a value and it is not a validity. Only an absent path is a check
+        // that has not run yet; reading this one as valid too left a gated action enabled.
+        val evaluator = context("""{"checks":{"card":null}}""")
+        assertFalse(evaluator.evaluateCheck(DataBinding("/checks/card")).valid)
+        // Still the one null that waits: nothing has been written at the path.
+        assertTrue(evaluator.evaluateCheck(DataBinding("/checks/other")).valid)
+        // A path *through* an explicit null reaches nothing, so it waits too -- the same reading
+        // compose's checks make (#138). Only the null the path itself lands on is an answer.
+        assertTrue(context("""{"checks":null}""").evaluateCheck(DataBinding("/checks/card")).valid)
+    }
+
+    @Test
+    fun aConditionBoundToANullArraySlotIsAFailedCheck() {
+        val evaluator = context("""{"checks":[null]}""")
+        assertFalse(evaluator.evaluateCheck(DataBinding("/checks/0")).valid)
+        assertTrue(evaluator.evaluateCheck(DataBinding("/checks/1")).valid)
+    }
+
+    @Test
+    fun aRelativeConditionIsToldApartInTheTemplateItsRowLivesIn() {
+        // The absent/explicit distinction has to look the path up in the same scope the
+        // evaluator did, or a relative binding inside a list row would be measured from the root.
+        val data = """{"rows":[{"check":null},{}]}"""
+        assertFalse(context(data, scope = itemScope("/rows", 0)).evaluateCheck(DataBinding("check")).valid)
+        assertTrue(context(data, scope = itemScope("/rows", 1)).evaluateCheck(DataBinding("check")).valid)
+    }
+
+    @Test
+    fun aConditionCallThatReturnsNullIsAFailedCheck() {
+        // A call is never "not arrived yet": it ran, and what it produced is not a validity.
+        val condition = call("""{"@call":"formatNumber","args":{"value":{"@path":"/missing"}}}""")
+        assertEquals(JsonNull, context().evaluate(condition))
+        assertFalse(context().evaluateCheck(condition).valid)
+    }
+
     // ---- bounds -----------------------------------------------------------------------
 
     @Test

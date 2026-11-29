@@ -526,6 +526,9 @@ class FunctionEvaluatorTest {
         assertFalse(evaluator.evaluateCheck(DataBinding("/checks/card")).valid)
         // Still the one null that waits: nothing has been written at the path.
         assertTrue(evaluator.evaluateCheck(DataBinding("/checks/other")).valid)
+        // A path *through* an explicit null reaches nothing, so it waits too -- the same reading
+        // compose's checks make (#138). Only the null the path itself lands on is an answer.
+        assertTrue(context("""{"checks":null}""").evaluateCheck(DataBinding("/checks/card")).valid)
     }
 
     @Test

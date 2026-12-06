@@ -327,6 +327,10 @@ production-ready Compose Multiplatform option:
 ./gradlew build
 ```
 
+## Adoption support
+
+For help adopting a2ui-compose in a product, see [MYNTAI's advisory page](https://myntai.co.jp/advisory) (in Japanese).
+
 ## License
 
 [Apache-2.0](LICENSE), matching the upstream A2UI project.

@@ -230,6 +230,33 @@ class CatalogEntityNamesTest {
     }
 
     @Test
+    fun the_envelope_keys_are_exempt_only_in_a_component_definition() {
+        // They are component-level keys. A function argument or a `$defs` entry that declares
+        // one is declaring an ordinary property under a name the rule refuses.
+        listOf("@checks", "@accessibility", "@metadata", "@catalogId").forEach {
+            val argument = assertFailsWith<A2uiFormatException>("`$it` as an argument") {
+                json.decodeFromString<CatalogDefinition>(catalog(functionArgument = it))
+            }
+            assertTrue(
+                argument.message.orEmpty().contains("property name in function `openUrl`"),
+                "refused for the wrong reason: ${argument.message}",
+            )
+            val defs = assertFailsWith<A2uiFormatException>("`$it` in `\$defs`") {
+                json.decodeFromString<CatalogDefinition>(
+                    catalogCarrying(
+                        """"${'$'}defs": {"anyComponent": {"type": "object",
+                            "properties": {"$it": {"type": "array"}}}}""",
+                    ),
+                )
+            }
+            assertTrue(
+                defs.message.orEmpty().contains("property name in the catalog's"),
+                "refused for the wrong reason: ${defs.message}",
+            )
+        }
+    }
+
+    @Test
     fun a_function_argument_name_that_is_not_an_identifier_is_refused() {
         val failure = assertFailsWith<A2uiFormatException> {
             json.decodeFromString<CatalogDefinition>(catalog(functionArgument = "target-url"))

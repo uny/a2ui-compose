@@ -62,7 +62,12 @@ internal fun checkEntityNames(
             )
         }
         requireIdentifier(name, "component name")
-        checkSchema(definition.schema, "component `${name.take(ERROR_EXCERPT)}`", selfNames)
+        checkSchema(
+            definition.schema,
+            "component `${name.take(ERROR_EXCERPT)}`",
+            selfNames,
+            admitsEnvelopeKeys = true,
+        )
     }
     functions.forEach { (name, definition) ->
         // The `@` namespace is reserved before UAX #31 is consulted, because the reason differs
@@ -188,8 +193,17 @@ private fun checkCarriedKeywords(
  * Iterative rather than recursive. A definition is as deeply nested as whoever wrote it chose,
  * an inlined catalog is agent-controlled, and Kotlin/Native aborts the process on stack overflow
  * rather than raising something a caller could catch.
+ *
+ * [admitsEnvelopeKeys] is true only for a component definition: the envelope keys are
+ * component-level, so a function argument or a `$defs` entry that declares `@checks` is held to
+ * the name rule like any other `@`-prefixed name.
  */
-private fun checkSchema(root: JsonElement, owner: String, selfNames: Set<String>) {
+private fun checkSchema(
+    root: JsonElement,
+    owner: String,
+    selfNames: Set<String>,
+    admitsEnvelopeKeys: Boolean = false,
+) {
     // Each entry carries whether a `@call` property found in it admits a name -- true everywhere
     // but under `not`; see [requireNoSystemCall] for why it cannot be decided by position.
     val pending = ArrayDeque<Pair<JsonElement, Boolean>>()
@@ -234,8 +248,11 @@ private fun checkSchema(root: JsonElement, owner: String, selfNames: Set<String>
                             // The two protocol directives are one exception: a function
                             // definition has to spell `@call` to say which name it answers to,
                             // and `@` is not `XID_Start`. `run_tests.py` exempts the same pair.
-                            // The four envelope keys are the other: see [RESERVED_ENVELOPE_KEYS].
-                            if (name !in RESERVED_DIRECTIVES && name !in RESERVED_ENVELOPE_KEYS) {
+                            // The four envelope keys are the other, in a component only: see
+                            // [RESERVED_ENVELOPE_KEYS].
+                            val exempt = name in RESERVED_DIRECTIVES ||
+                                (admitsEnvelopeKeys && name in RESERVED_ENVELOPE_KEYS)
+                            if (!exempt) {
                                 requireIdentifier(name, "property name in $owner")
                             }
                             if (callIsFunction && name == CALL) requireNoSystemCall(subschema, owner)
@@ -506,7 +523,8 @@ private const val SYSTEM_FUNCTION_PREFIX: String = "@"
 private val RESERVED_DIRECTIVES: Set<String> = setOf(DataBinding.KEY, FunctionCall.KEY)
 
 /**
- * The component envelope keys, exempt from the name rule where a catalog declares them.
+ * The component envelope keys, exempt from the name rule where a component definition declares
+ * them -- and only there; see [checkSchema].
  *
  * Upstream renamed them into the reserved namespace after `c69ed0dc` (google/A2UI#4044, see #130):
  * "Component-level envelope mixins (`@catalogId`, `@accessibility`, `@metadata`, and `@checks`)

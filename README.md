@@ -327,9 +327,9 @@ production-ready Compose Multiplatform option:
 ./gradlew build
 ```
 
-## Adoption support
+## Advisory
 
-For help adopting a2ui-compose in a product, see [MYNTAI's advisory page](https://myntai.co.jp/advisory) (in Japanese).
+The maintainer advises engineering teams on adopting AI coding agents (review load, approval criteria, rollout scope); see [MYNTAI's advisory page](https://myntai.co.jp/advisory) (in Japanese).
 
 ## License
 

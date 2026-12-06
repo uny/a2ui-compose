@@ -194,9 +194,12 @@ private fun checkCarriedKeywords(
  * an inlined catalog is agent-controlled, and Kotlin/Native aborts the process on stack overflow
  * rather than raising something a caller could catch.
  *
- * [admitsEnvelopeKeys] is true only for a component definition: the envelope keys are
- * component-level, so a function argument or a `$defs` entry that declares `@checks` is held to
- * the name rule like any other `@`-prefixed name.
+ * [admitsEnvelopeKeys] is true only for a component definition, and even there the exemption
+ * holds only at the component's own level: the root schema and what applies to the same instance
+ * (`allOf`, `anyOf`, `oneOf`, `if`/`then`/`else`, `not`, `dependentSchemas`/`dependencies`). The
+ * envelope keys sit on the component object, so `@checks` declared on a nested object, under
+ * `items`, in a `$defs` entry, as a function argument or in the catalog's `$defs` is an ordinary
+ * property name and is held to the rule like any other `@`-prefixed name.
  */
 private fun checkSchema(
     root: JsonElement,
@@ -206,27 +209,31 @@ private fun checkSchema(
 ) {
     // Each entry carries whether a `@call` property found in it admits a name -- true everywhere
     // but under `not`; see [requireNoSystemCall] for why it cannot be decided by position.
-    val pending = ArrayDeque<Pair<JsonElement, Boolean>>()
-    pending.addLast(root to true)
+    // It also carries whether it describes the component object itself, where the envelope keys
+    // are exempt; see [SAME_INSTANCE].
+    val pending = ArrayDeque<Triple<JsonElement, Boolean, Boolean>>()
+    pending.addLast(Triple(root, true, admitsEnvelopeKeys))
     while (pending.isNotEmpty()) {
         // A schema is an object or a boolean. Anything else in a schema position is malformed,
         // and there is nothing under it to walk -- the evaluator ignores it too.
-        val (element, callIsFunction) = pending.removeLast()
+        val (element, callIsFunction, atEnvelope) = pending.removeLast()
+        fun next(child: JsonElement, keyword: String, call: Boolean = callIsFunction) =
+            pending.addLast(Triple(child, call, atEnvelope && keyword in SAME_INSTANCE))
         val schema = element as? JsonObject ?: continue
         schema.forEach { (keyword, value) ->
             when {
                 keyword == REF -> requirePermittedReference(value, owner, selfNames)
                 // Under `not`, spelling a name excludes it; the flag is dropped so the call
                 // check reads no admission there. The name rule still applies below it.
-                keyword == NOT -> pending.addLast(value to false)
-                keyword in SUBSCHEMA -> pending.addLast(value to callIsFunction)
+                keyword == NOT -> next(value, keyword, call = false)
+                keyword in SUBSCHEMA -> next(value, keyword)
                 keyword == ITEMS ->
                     // 2020-12 gives `items` a single schema; draft-07 also let it hold the
                     // tuple form, an array of them. Both are still written.
-                    if (value is JsonArray) value.forEach { pending.addLast(it to callIsFunction) }
-                    else pending.addLast(value to callIsFunction)
+                    if (value is JsonArray) value.forEach { next(it, keyword) }
+                    else next(value, keyword)
                 keyword in SUBSCHEMA_LIST ->
-                    (value as? JsonArray)?.forEach { pending.addLast(it to callIsFunction) }
+                    (value as? JsonArray)?.forEach { next(it, keyword) }
                 keyword in SCHEMA_MAPS -> {
                     // Refused rather than skipped, for the reason [checkCarriedKeywords] gives
                     // and with a sharper edge here. Every draft makes these keywords objects, so
@@ -251,7 +258,7 @@ private fun checkSchema(
                             // The four envelope keys are the other, in a component only: see
                             // [RESERVED_ENVELOPE_KEYS].
                             val exempt = name in RESERVED_DIRECTIVES ||
-                                (admitsEnvelopeKeys && name in RESERVED_ENVELOPE_KEYS)
+                                (atEnvelope && name in RESERVED_ENVELOPE_KEYS)
                             if (!exempt) {
                                 requireIdentifier(name, "property name in $owner")
                             }
@@ -260,7 +267,7 @@ private fun checkSchema(
                         // A draft-07 `dependencies` entry may hold an array of required property
                         // names rather than a subschema; it is not an object, so the pop discards
                         // it. That is the *entry*, not the map, and stays a skip.
-                        pending.addLast(subschema to callIsFunction)
+                        next(subschema, keyword)
                     }
                 }
                 // Annotations, vendor extensions and instance values. Not schemas, so not walked,
@@ -540,6 +547,16 @@ private val RESERVED_DIRECTIVES: Set<String> = setOf(DataBinding.KEY, FunctionCa
  */
 private val RESERVED_ENVELOPE_KEYS: Set<String> =
     setOf("@catalogId", "@accessibility", "@metadata", "@checks")
+
+/**
+ * The keywords whose subschemas describe the same instance as the schema holding them, so a
+ * component's envelope keys may be declared there as well as at its root -- upstream's basic
+ * catalog reaches `@checks` through `allOf` + `$ref`. Every other keyword descends into a value,
+ * an item or a definition, where the envelope keys are ordinary names.
+ */
+private val SAME_INSTANCE: Set<String> = setOf(
+    "allOf", "anyOf", "oneOf", "if", "then", "else", NOT, "dependentSchemas", "dependencies",
+)
 
 /** The property a function call's name travels in; see [requireNoSystemCall]. */
 private const val CALL: String = FunctionCall.KEY

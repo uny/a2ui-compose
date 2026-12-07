@@ -55,10 +55,11 @@ import dev.ynagai.a2ui.compose.rememberChildren
  * click. Where there is such a button it is the one opener, and the space around it inside a
  * larger trigger does nothing.
  *
- * **A trigger with no [ButtonRenderer] in it is made clickable as a whole** -- a `Text`, an icon,
- * or a host's own renderer registered as `Button`. The last of these is a gap that remains: its
- * tap is intercepted here, but a key or an accessibility service activating it still reaches the
- * host's own click, because only this module's button knows to ask.
+ * **A trigger with no [ButtonRenderer] in it is made clickable as a whole** -- a `Text`, an icon.
+ * What remains a gap is a trigger built on some other interactive control, such as a host's own
+ * renderer registered as `Button` or a `CheckBox`: its tap is intercepted here, but a key or an
+ * accessibility service activating it still reaches that control, because only this module's
+ * button knows to ask.
  *
  * **Closing is a button, a tap outside, and the platform's back gesture.** The guide asks for a
  * mechanism and offers three; Compose's `Dialog` already carries the second and third, and the
@@ -81,9 +82,13 @@ public val ModalRenderer: ComponentRenderer = ComponentRenderer(LayoutTraits.Con
     var open by remember(scope) { mutableStateOf(false) }
     val trigger = scope.rememberChildren("trigger")
     val strings = LocalA2uiStrings.current
-    val opener = remember(scope) { ModalTrigger { open = true } }
+    val own = remember(scope) { ModalTrigger { open = true } }
+    // A `Modal` that is itself another's trigger is not an opener: every activation inside it
+    // belongs to the outer one, and so do its buttons' claims.
+    val enclosing = LocalModalTrigger.current
+    val opener = enclosing ?: own
     Box(
-        if (opener.isClaimed) {
+        if (enclosing != null || own.isClaimed) {
             modifier
         } else {
             // Nothing in the trigger opens the dialog itself, so this node does: `clickable` for a

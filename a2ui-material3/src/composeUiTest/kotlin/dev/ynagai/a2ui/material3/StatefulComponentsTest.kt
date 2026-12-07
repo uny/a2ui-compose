@@ -302,6 +302,19 @@ class StatefulComponentsTest {
     }
 
     @Test
+    fun a_modal_used_as_a_trigger_leaves_every_activation_to_the_outer_one() = runComposeUiTest {
+        // Tap and semantics have to agree: the outer dialog, never the inner.
+        setContent { Surface(rendererFor(MODAL_NESTED)) }
+        onNodeWithText("Open").performSemanticsAction(SemanticsActions.OnClick)
+        onNodeWithText("outer content").assertIsDisplayed()
+        onAllNodes(hasText("inner content")).assertCountEquals(0)
+        onNodeWithContentDescription(A2uiStrings().close).performClick()
+        onNodeWithText("Open").performClick()
+        onNodeWithText("outer content").assertIsDisplayed()
+        onAllNodes(hasText("inner content")).assertCountEquals(0)
+    }
+
+    @Test
     fun a_button_in_the_dialog_still_dispatches_its_action() = runComposeUiTest {
         val sent = mutableListOf<RendererToAgentMessage>()
         setContent { Surface(rendererFor(MODAL_BUTTON_CONTENT), onMessage = { sent += it }) }
@@ -532,6 +545,16 @@ class StatefulComponentsTest {
              "action":{"event":{"name":"openModalEvent"}}},
             {"id":"open_label","component":"Text","text":"Open"},
             {"id":"body","component":"Text","text":"the content"}
+        ]"""
+
+        val MODAL_NESTED = """[
+            {"id":"root","component":"Modal","trigger":"inner","content":"outer_body"},
+            {"id":"inner","component":"Modal","trigger":"open","content":"inner_body"},
+            {"id":"open","component":"Button","child":"open_label",
+             "action":{"event":{"name":"openModalEvent"}}},
+            {"id":"open_label","component":"Text","text":"Open"},
+            {"id":"outer_body","component":"Text","text":"outer content"},
+            {"id":"inner_body","component":"Text","text":"inner content"}
         ]"""
 
         val MODAL_BUTTON_CONTENT = """[

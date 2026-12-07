@@ -1,6 +1,7 @@
 package dev.ynagai.a2ui.material3
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -8,28 +9,36 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.test.swipeUp
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -37,13 +46,15 @@ import dev.ynagai.a2ui.compose.A2uiRenderer
 import dev.ynagai.a2ui.compose.A2uiRendererConfig
 import dev.ynagai.a2ui.compose.A2uiSurface
 import dev.ynagai.a2ui.compose.BasicCatalog
+import dev.ynagai.a2ui.compose.ComponentRenderer
+import dev.ynagai.a2ui.compose.LayoutTraits
 import dev.ynagai.a2ui.core.protocol.A2uiJson
 import dev.ynagai.a2ui.core.protocol.ActionMessage
 import dev.ynagai.a2ui.core.protocol.AgentToRendererMessage
 import dev.ynagai.a2ui.core.protocol.RendererToAgentMessage
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.math.abs
 import kotlin.test.assertTrue
 
 /**
@@ -203,6 +214,100 @@ class StatefulComponentsTest {
             up()
         }
         onAllNodes(hasText("the content")).assertCountEquals(0)
+    }
+
+    @Test
+    fun activating_the_trigger_through_semantics_opens_instead_of_dispatching() = runComposeUiTest {
+        val sent = mutableListOf<RendererToAgentMessage>()
+        setContent { Surface(rendererFor(MODAL), onMessage = { sent += it }) }
+        onNodeWithText("Open").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(emptyList(), sent.filterIsInstance<ActionMessage>())
+        onNodeWithText("the content").assertIsDisplayed()
+    }
+
+    @Test
+    fun pressing_enter_on_the_trigger_opens_instead_of_dispatching() = runComposeUiTest {
+        val sent = mutableListOf<RendererToAgentMessage>()
+        setContent { Surface(rendererFor(MODAL), onMessage = { sent += it }) }
+        onNodeWithText("Open").requestFocus()
+        onNodeWithText("Open").performKeyInput { pressKey(Key.Enter) }
+        assertEquals(emptyList(), sent.filterIsInstance<ActionMessage>())
+        onNodeWithText("the content").assertIsDisplayed()
+    }
+
+    @Test
+    fun a_trigger_disabled_by_a_failing_check_does_not_open() = runComposeUiTest {
+        setContent { Surface(rendererFor(MODAL_DISABLED)) }
+        // The precondition: without it a fixture whose rule is skipped tests an enabled button.
+        onNodeWithText("Open").assertIsNotEnabled()
+        onNodeWithText("Open").performClick()
+        onAllNodes(hasText("the content")).assertCountEquals(0)
+    }
+
+    @Test
+    fun a_trigger_with_no_button_opens_by_tap_and_by_semantics() = runComposeUiTest {
+        setContent { Surface(rendererFor(MODAL_TEXT_TRIGGER)) }
+        onNodeWithText("Open").performClick()
+        onNodeWithText("the content").assertIsDisplayed()
+        onNodeWithContentDescription(A2uiStrings().close).performClick()
+        onNodeWithText("Open").performSemanticsAction(SemanticsActions.OnClick)
+        onNodeWithText("the content").assertIsDisplayed()
+    }
+
+    // The two gesture tests above run against a `Button`, which handles its own. These two hold
+    // the same claims for the wrapper that takes the tap when no button is there.
+
+    @Test
+    fun a_scroll_that_begins_on_a_buttonless_trigger_scrolls_instead_of_opening() = runComposeUiTest {
+        lateinit var scroll: ScrollState
+        setContent {
+            scroll = rememberScrollState()
+            MaterialTheme {
+                Column(Modifier.verticalScroll(scroll)) {
+                    Surface(rendererFor(MODAL_TEXT_TRIGGER))
+                    Spacer(Modifier.fillMaxWidth().height(TALLER_THAN_THE_WINDOW))
+                }
+            }
+        }
+        onNodeWithText("Open").performTouchInput { swipeUp() }
+        assertTrue(scroll.value > 0, "a swipe from the trigger should scroll: ${scroll.value}")
+        onAllNodes(hasText("the content")).assertCountEquals(0)
+    }
+
+    @Test
+    fun a_hosts_own_button_in_the_trigger_still_loses_its_tap_to_the_modal() = runComposeUiTest {
+        var clicks = 0
+        val registry = Material3Components.Basic.with(
+            mapOf(
+                "Button" to ComponentRenderer(LayoutTraits.Content) { _, modifier ->
+                    BasicText("host button", modifier.clickable { clicks++ })
+                },
+            ),
+        )
+        setContent {
+            MaterialTheme { A2uiSurface(rendererFor(MODAL), SURFACE, registry) }
+        }
+        onNodeWithText("host button").performClick()
+        onNodeWithText("the content").assertIsDisplayed()
+        assertEquals(0, clicks)
+    }
+
+    @Test
+    fun a_button_inside_a_larger_trigger_opens_instead_of_dispatching() = runComposeUiTest {
+        val sent = mutableListOf<RendererToAgentMessage>()
+        setContent { Surface(rendererFor(MODAL_WRAPPED_BUTTON), onMessage = { sent += it }) }
+        onNodeWithText("Open").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(emptyList(), sent.filterIsInstance<ActionMessage>())
+        onNodeWithText("the content").assertIsDisplayed()
+    }
+
+    @Test
+    fun a_button_in_the_dialog_still_dispatches_its_action() = runComposeUiTest {
+        val sent = mutableListOf<RendererToAgentMessage>()
+        setContent { Surface(rendererFor(MODAL_BUTTON_CONTENT), onMessage = { sent += it }) }
+        onNodeWithText("Open").performClick()
+        onNodeWithText("Confirm").performClick()
+        assertEquals(listOf("confirm"), sent.filterIsInstance<ActionMessage>().map { it.name })
     }
 
     // ---- Video and AudioPlayer -------------------------------------------------------------
@@ -403,6 +508,40 @@ class StatefulComponentsTest {
              "action":{"event":{"name":"openModalEvent"}}},
             {"id":"open_label","component":"Text","text":"Open"},
             {"id":"body","component":"Text","text":"the content"}
+        ]"""
+
+        val MODAL_DISABLED = """[
+            {"id":"root","component":"Modal","trigger":"open","content":"body"},
+            {"id":"open","component":"Button","child":"open_label",
+             "action":{"event":{"name":"openModalEvent"}},
+             "checks":[{"condition":{"@call":"required","args":{"value":""}},"message":"not yet"}]},
+            {"id":"open_label","component":"Text","text":"Open"},
+            {"id":"body","component":"Text","text":"the content"}
+        ]"""
+
+        val MODAL_TEXT_TRIGGER = """[
+            {"id":"root","component":"Modal","trigger":"open","content":"body"},
+            {"id":"open","component":"Text","text":"Open"},
+            {"id":"body","component":"Text","text":"the content"}
+        ]"""
+
+        val MODAL_WRAPPED_BUTTON = """[
+            {"id":"root","component":"Modal","trigger":"wrap","content":"body"},
+            {"id":"wrap","component":"Column","children":["open"]},
+            {"id":"open","component":"Button","child":"open_label",
+             "action":{"event":{"name":"openModalEvent"}}},
+            {"id":"open_label","component":"Text","text":"Open"},
+            {"id":"body","component":"Text","text":"the content"}
+        ]"""
+
+        val MODAL_BUTTON_CONTENT = """[
+            {"id":"root","component":"Modal","trigger":"open","content":"confirm"},
+            {"id":"open","component":"Button","child":"open_label",
+             "action":{"event":{"name":"openModalEvent"}}},
+            {"id":"open_label","component":"Text","text":"Open"},
+            {"id":"confirm","component":"Button","child":"confirm_label",
+             "action":{"event":{"name":"confirm"}}},
+            {"id":"confirm_label","component":"Text","text":"Confirm"}
         ]"""
 
         val AUDIO = """[

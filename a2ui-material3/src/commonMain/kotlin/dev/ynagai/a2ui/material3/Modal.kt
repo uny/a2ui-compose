@@ -53,8 +53,8 @@ import dev.ynagai.a2ui.compose.rememberChildren
  * all open the dialog, and a button disabled by a failing `check` opens nothing. Taking the input
  * on a wrapper instead reaches only the pointer: the other two go straight to the button's own
  * click. Where there is such a button it is the one opener, and the space around it inside a
- * larger trigger does nothing. The exception is a `Modal` used as another `Modal`'s trigger: it
- * opens nothing of its own, and its button opens the outer dialog.
+ * larger trigger does nothing. A `Modal` used as another `Modal`'s trigger opens nothing of its
+ * own: an enabled button in it opens the outer dialog instead.
  *
  * **A trigger with no [ButtonRenderer] in it is made clickable as a whole** -- a `Text`, an icon.
  * What remains a gap is a trigger built on some other interactive control, such as a host's own

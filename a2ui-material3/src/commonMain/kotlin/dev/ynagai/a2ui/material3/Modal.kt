@@ -43,9 +43,10 @@ import dev.ynagai.a2ui.compose.rememberChildren
  * draws one of its two children and holds the other in reserve, which is why a closed `Modal`
  * composes nothing of its content -- and why an unopened modal's subtree costs no instances.
  *
- * **Activating the trigger opens the dialog, and the trigger's own action does not run.** "The
- * modal logic intercepts interactions (taps/clicks) on the `trigger`" is the guide's own sentence.
- * The cost is real and worth naming: a trigger carrying an `action` does not dispatch it, so an
+ * **Activating the trigger opens the dialog, and the trigger's own action does not run** -- with
+ * the exceptions the paragraphs below name: a nested trigger `Modal`, a disabled button, and a
+ * trigger built on another interactive control. "The modal logic intercepts interactions
+ * (taps/clicks) on the `trigger`" is the guide's own sentence. The cost is real and worth naming: a trigger carrying an `action` does not dispatch it, so an
  * agent that wanted to be told the modal opened does not find out.
  *
  * **A `Button` in the trigger opens the modal itself.** [ButtonRenderer] finds [LocalModalTrigger]

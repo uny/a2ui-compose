@@ -47,7 +47,8 @@ import dev.ynagai.a2ui.compose.rememberChildren
  * the exceptions the paragraphs below name: a nested trigger `Modal`, a disabled button, and a
  * trigger built on another interactive control. "The modal logic intercepts interactions
  * (taps/clicks) on the `trigger`" is the guide's own sentence. The cost is real and worth naming:
- * a trigger carrying an `action` does not dispatch it, so an agent that wanted to be told the modal opened does not find out.
+ * a trigger carrying an `action` does not dispatch it, so an agent that wanted to be told the
+ * modal opened does not find out.
  *
  * **A `Button` in the trigger opens the modal itself.** [ButtonRenderer] finds [LocalModalTrigger]
  * and runs it in place of its action, so a tap, a keyboard `Enter` and an accessibility service

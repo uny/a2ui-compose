@@ -327,6 +327,10 @@ production-ready Compose Multiplatform option:
 ./gradlew build
 ```
 
+## Advisory
+
+The maintainer advises engineering teams on adopting AI coding agents (review load, approval criteria, rollout scope); see [MYNTAI's advisory page](https://myntai.co.jp/advisory) (in Japanese).
+
 ## License
 
 [Apache-2.0](LICENSE), matching the upstream A2UI project.

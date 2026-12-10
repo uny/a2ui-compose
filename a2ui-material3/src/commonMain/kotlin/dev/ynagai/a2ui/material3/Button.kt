@@ -42,7 +42,14 @@ public val ButtonRenderer: ComponentRenderer = ComponentRenderer(LayoutTraits.Co
     val variant = scope.rememberString("variant")
     val action = scope.rememberAction("action")
     val enabled = !scope.rememberCheckFailures().hasError()
-    val onClick = { if (action != null) scope.dispatch(action) }
+    // Inside a `Modal`'s trigger, activating the button opens the dialog and nothing else. Decided
+    // here rather than by the `Modal` taking the input, so that a tap, a key and an accessibility
+    // service all mean the same thing, and a disabled button means nothing at all.
+    val modal = LocalModalTrigger.current
+    modal?.Claim()
+    val onClick: () -> Unit = {
+        if (modal != null) modal.open() else if (action != null) scope.dispatch(action)
+    }
     when (variant) {
         // The theme's primary colour as a background with contrasting text, which is exactly what
         // Material 3's filled `Button` is.

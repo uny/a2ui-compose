@@ -1,5 +1,6 @@
 package dev.ynagai.a2ui.material3
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -15,7 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -24,9 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import dev.ynagai.a2ui.compose.ComponentRenderer
@@ -42,27 +43,26 @@ import dev.ynagai.a2ui.compose.rememberChildren
  * draws one of its two children and holds the other in reserve, which is why a closed `Modal`
  * composes nothing of its content -- and why an unopened modal's subtree costs no instances.
  *
- * **The trigger's taps are intercepted, and its own action does not run.** "The modal logic
- * intercepts interactions (taps/clicks) on the `trigger`" is the guide's own sentence, and it has
- * to be read that strongly to work at all: every trigger in the corpus is a `Button`, and a
- * `Button` consumes its own clicks -- a wrapper waiting for one that got through would never open.
- * So the tap's *release* is taken in the pointer input's [PointerEventPass.Initial] pass, before
- * the child sees it; see [interceptTaps], which says why it is the release and nothing earlier.
- * The cost is real and worth naming: a trigger carrying an `action` does not dispatch it, so an
- * agent that wanted to be told the modal opened does not find out. Opening the dialog *and*
- * dispatching is not available as a third option -- the two would have to be the same gesture, and
- * a `Button` that received it would take it.
+ * **Activating the trigger opens the dialog, and the trigger's own action does not run** -- with
+ * the exceptions the paragraphs below name: a nested trigger `Modal`, a disabled button, and a
+ * trigger built on another interactive control. "The modal logic intercepts interactions
+ * (taps/clicks) on the `trigger`" is the guide's own sentence. The cost is real and worth naming:
+ * a trigger carrying an `action` does not dispatch it, so an agent that wanted to be told the
+ * modal opened does not find out.
  *
- * **What the interception does not reach is a pointer, and that is a real gap rather than a
- * rounding error.** It is a `pointerInput`, so it sits on the touch and mouse path only: a
- * keyboard `Enter` on the focused trigger, and an accessibility service activating it, both go
- * straight to the `Button`'s own `clickable` -- which dispatches the trigger's `action` and leaves
- * the dialog shut, the exact inverse of what a tap does. The `semantics` block below was written
- * to close the accessibility half and does not, because a merging node does not absorb a child
- * that merges too, so the `Button` stays a separately activatable node of its own. A `Modal` whose
- * trigger is disabled by a failing `check` is open to a tap for the same reason: this node cannot
- * see the child's enabled state. Closing all three means the trigger opening the modal *itself*
- * rather than having its input stolen, which is a change to how a renderer reaches its children.
+ * **A `Button` in the trigger opens the modal itself.** [ButtonRenderer] finds [LocalModalTrigger]
+ * and runs it in place of its action, so a tap, a keyboard `Enter` and an accessibility service
+ * all open the dialog, and a button disabled by a failing `check` opens nothing. Taking the input
+ * on a wrapper instead reaches only the pointer: the other two go straight to the button's own
+ * click. Where there is such a button it is the one opener, and the space around it inside a
+ * larger trigger does nothing. A `Modal` used as another `Modal`'s trigger opens nothing of its
+ * own: an enabled button in it opens the outer dialog instead.
+ *
+ * **A trigger with no [ButtonRenderer] in it is made clickable as a whole** -- a `Text`, an icon.
+ * What remains a gap is a trigger built on some other interactive control, such as a host's own
+ * renderer registered as `Button` or a `CheckBox`: its tap is intercepted here, but a key or an
+ * accessibility service activating it still reaches that control, because only this module's
+ * button knows to ask.
  *
  * **Closing is a button, a tap outside, and the platform's back gesture.** The guide asks for a
  * mechanism and offers three; Compose's `Dialog` already carries the second and third, and the
@@ -85,22 +85,26 @@ public val ModalRenderer: ComponentRenderer = ComponentRenderer(LayoutTraits.Con
     var open by remember(scope) { mutableStateOf(false) }
     val trigger = scope.rememberChildren("trigger")
     val strings = LocalA2uiStrings.current
+    val own = remember(scope) { ModalTrigger { open = true } }
+    // A `Modal` that is itself another's trigger is not an opener: every activation inside it
+    // belongs to the outer one, and so do its buttons' claims.
+    val enclosing = LocalModalTrigger.current
+    val opener = enclosing ?: own
     Box(
-        modifier
-            .interceptTaps { open = true }
-            // A click on the merged node, so that an accessibility service has something to
-            // activate that opens the dialog rather than firing the `Button` underneath -- which
-            // the pointer interception above cannot reach, semantics actions not being gestures.
-            // **It does not currently achieve that**, and the note on this renderer says why: a
-            // merging node does not absorb a child that merges as well, so this node is an
-            // unlabelled button and the trigger remains one of its own, still carrying its own
-            // click. Kept because it is half of the eventual answer and costs nothing standing.
-            .semantics(mergeDescendants = true) {
-                role = Role.Button
-                onClick { open = true; true }
-            },
+        if (enclosing != null || own.isClaimed) {
+            modifier
+        } else {
+            // Nothing in the trigger opens the dialog itself, so this node does: `clickable` for a
+            // key or an accessibility service, and the interception ahead of it for a pointer that
+            // something underneath would otherwise take.
+            modifier
+                .interceptTaps { open = true }
+                .clickable(role = Role.Button) { open = true }
+        },
     ) {
-        trigger.forEach { scope.RenderChild(it) }
+        CompositionLocalProvider(LocalModalTrigger provides opener) {
+            trigger.forEach { scope.RenderChild(it) }
+        }
     }
     if (!open) return@ComponentRenderer
     Dialog(onDismissRequest = { open = false }) {
@@ -120,7 +124,12 @@ public val ModalRenderer: ComponentRenderer = ComponentRenderer(LayoutTraits.Con
                 // bounds the content instead.
                 // The dialog gives its content a width of its own, and a column in it fills that
                 // width whatever the container around the trigger does with its children.
-                CompositionLocalProvider(LocalFillsOfferedWidth provides true) {
+                CompositionLocalProvider(
+                    LocalFillsOfferedWidth provides true,
+                    // A `Modal` that is itself inside a trigger must not hand that role on to the
+                    // buttons in its own dialog.
+                    LocalModalTrigger provides null,
+                ) {
                     scope.rememberChildren("content").forEach { scope.RenderChild(it) }
                 }
             }
@@ -128,15 +137,36 @@ public val ModalRenderer: ComponentRenderer = ComponentRenderer(LayoutTraits.Con
     }
 }
 
+/** What a button inside a `Modal`'s trigger runs in place of its action. */
+internal class ModalTrigger(val open: () -> Unit) {
+    private var claims by mutableIntStateOf(0)
+
+    /** Whether something in the trigger opens the modal itself. */
+    val isClaimed: Boolean get() = claims > 0
+
+    /** Held for as long as the caller is composed. */
+    @Composable
+    fun Claim() {
+        DisposableEffect(this) {
+            claims++
+            onDispose { claims-- }
+        }
+    }
+}
+
+/** The enclosing `Modal`'s trigger, or null everywhere else. */
+internal val LocalModalTrigger = compositionLocalOf<ModalTrigger?> { null }
+
 /**
  * Takes the *release* of a tap on this node's subtree before the subtree sees it, calling [onTap].
  *
  * [PointerEventPass.Initial] runs from the root down, so a release consumed here reaches the
  * child's own gesture detector already spent -- and `detectTapGestures`, which is what
  * `Modifier.clickable` runs, reads a consumed release as a cancelled press rather than as a click.
- * That is how the modal opens instead of the `Button` underneath firing. `Modifier.clickable` on
- * this node could not do it: it works in the `Main` pass, which runs from the leaf up and arrives
- * only after the button has taken the event.
+ * That is how the modal opens instead of something clickable underneath firing -- a host's own
+ * button, since this module's opens the modal itself and this modifier is then not applied.
+ * `Modifier.clickable` on this node could not do it: it works in the `Main` pass, which runs from
+ * the leaf up and arrives only after the child has taken the event.
  *
  * **Only the release is taken, and nothing before it.** Consuming the press and every move as well
  * would be simpler and is what this did first, but a consumed move is invisible to an ancestor

@@ -114,14 +114,14 @@ jobs:
           esac
           echo "value=$version" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 17
 
       # Read-only: `workflow_run` runs in the default branch's context, where this action would
       # otherwise write the tagged commit's Gradle home into the cache `build.yml` restores on `main`.
-      - uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-read-only: true
 
@@ -130,7 +130,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.value }}
         run: ./gradlew :dokkaGenerate -PVERSION_NAME="$VERSION" --stacktrace
 
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: build/dokka/html
 

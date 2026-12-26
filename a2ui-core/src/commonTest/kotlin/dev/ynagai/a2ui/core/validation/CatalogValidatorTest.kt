@@ -302,7 +302,7 @@ class CatalogValidatorTest {
         for (key in listOf("wellsky_über", "wellsky_τάξις", "_leading", "a2ui_official")) {
             val result = checkComponent(
                 """{"id": "t", "component": "Text", "text": "x",
-                    "metadata": {"extensions": {"$key": 1}}}""",
+                    "@metadata": {"extensions": {"$key": 1}}}""",
             )
             assertTrue(result.isValid, "$key -> ${result.violations}")
         }
@@ -314,7 +314,7 @@ class CatalogValidatorTest {
         for (key in listOf("invalid-key-with-dashes", "123start_with_number", "has space", "")) {
             val result = checkComponent(
                 """{"id": "t", "component": "Text", "text": "x",
-                    "metadata": {"extensions": {"$key": 1}}}""",
+                    "@metadata": {"extensions": {"$key": 1}}}""",
             )
             assertFalse(result.isValid, "$key should have been rejected")
         }
@@ -327,7 +327,7 @@ class CatalogValidatorTest {
         // that the verdict is the one UAX #31 defines is `Uax31Test`'s.
         val result = checkComponent(
             """{"id": "t", "component": "Text", "text": "x",
-                "metadata": {"extensions": {"ok_key": 1}}}""",
+                "@metadata": {"extensions": {"ok_key": 1}}}""",
         )
         assertEquals(emptySet(), result.unsupportedKeywords)
     }
@@ -687,7 +687,7 @@ class CatalogIdentityTest {
         val impostor = catalog(IMPOSTOR_CATALOG)
         val registry = SchemaRegistry.of(ProtocolSchemas.documents + listOf(parseObject(IMPOSTOR_CATALOG)))
         val reached = registry.document(ProtocolSchemas.COMMON_TYPES_URI)
-        assertEquals(ProtocolSchemas.commonTypes, reached)
+        assertEquals(ProtocolSchemas.libraryDocuments[ProtocolSchemas.COMMON_TYPES_URI], reached)
         assertEquals("https://a2ui.org/specification/v1_0/common_types.json", impostor.catalogId)
     }
 
@@ -727,7 +727,10 @@ class CatalogIdentityTest {
         // `of` is public. Passed first, the shadow wins the map under first-wins; the URI must
         // still reach the document this library ships.
         val registry = SchemaRegistry.of(listOf(parseObject(SHADOW_CATALOG)) + ProtocolSchemas.documents)
-        assertEquals(ProtocolSchemas.commonTypes, registry.document(ProtocolSchemas.COMMON_TYPES_URI))
+        assertEquals(
+            ProtocolSchemas.libraryDocuments[ProtocolSchemas.COMMON_TYPES_URI],
+            registry.document(ProtocolSchemas.COMMON_TYPES_URI),
+        )
     }
 
     @Test
@@ -879,8 +882,10 @@ class CatalogIdentityTest {
         // same directory, so the set is this one URI whether the traversal finds one of them or
         // both -- and `agent_to_renderer.json`'s sits one array hop deeper than
         // `common_types.json`'s, so a traversal that stopped finding it would look identical here.
-        for (document in listOf(ProtocolSchemas.commonTypes, ProtocolSchemas.agentToRenderer)) {
-            assertContains(document.toString(), "\"$CATALOG_PLACEHOLDER#")
+        // Since upstream #4798 it is this library's composition that writes them, not the published
+        // documents.
+        for (uri in listOf(ProtocolSchemas.COMMON_TYPES_URI, ProtocolSchemas.AGENT_TO_RENDERER_URI)) {
+            assertContains(ProtocolSchemas.libraryDocuments.getValue(uri).toString(), "\"$CATALOG_PLACEHOLDER#")
         }
     }
 }

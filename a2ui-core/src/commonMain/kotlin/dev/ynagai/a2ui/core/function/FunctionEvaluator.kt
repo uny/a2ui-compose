@@ -36,7 +36,7 @@ import kotlinx.serialization.json.doubleOrNull
  * [dev.ynagai.a2ui.core.protocol.A2uiFormatException] for the same reason
  * [dev.ynagai.a2ui.core.surface.A2uiStateException] is: the payload parsed. Note that neither of
  * those is a supertype of this one, so a renderer evaluating agent-sent expressions has to catch
- * all three — [JsonPointer.parse] still raises the format one for a malformed `path`.
+ * all three — [JsonPointer.parseBinding] still raises the format one for a malformed `path`.
  */
 public class A2uiFunctionException(
     message: String,
@@ -314,7 +314,7 @@ public fun EvaluationContext.evaluateCheck(condition: BoundValue): ValidationRes
     // one is [JsonNull]. The pointer parsed once already, in the evaluation above.
     if (value is JsonNull) {
         val absent = condition is DataBinding &&
-            scope.resolve(dataModel, JsonPointer.parse(condition.path)) == null
+            scope.resolve(dataModel, JsonPointer.parseBinding(condition.path)) == null
         return ValidationResult(valid = absent)
     }
     if (value !is JsonObject) {
@@ -509,7 +509,7 @@ internal class Evaluator(val context: EvaluationContext) {
     /** The value at [path], or [JsonNull] when the data model does not reach it. */
     fun resolve(path: String): JsonElement {
         step(null)
-        val pointer = JsonPointer.parse(path)
+        val pointer = JsonPointer.parseBinding(path)
         return context.scope.resolve(context.dataModel, pointer) ?: JsonNull
     }
 
@@ -633,9 +633,10 @@ internal class Evaluator(val context: EvaluationContext) {
     }
 
     /**
-     * String length against `min` and `max`.
+     * String or array length against `min` and `max`.
      *
-     * The length is UTF-16 code units, matching `String.length` in JavaScript and on the JVM. It
+     * An array's length is its element count, which is how a multiple-selection field asks for "at
+     * least two" (upstream #4743). A string's is UTF-16 code units, matching `String.length` in JavaScript and on the JVM. It
      * is not a count of characters a reader would recognise — an emoji counts as two — but a
      * renderer that counted grapheme clusters would reject inputs another renderer accepts, and
      * the constraint is being checked against a bound the agent wrote for one of those.
@@ -655,9 +656,13 @@ internal class Evaluator(val context: EvaluationContext) {
         // measuring the two differently made `length` disagree with itself: it reported
         // TOO_SHORT for an absent value against `min: 0`, and against a call declaring only
         // `max`, in both of which the empty string passes.
-        val value = if (element is JsonNull) "" else args.asString(element, "value")
-        if (min != null && value.length < min) return validation(false, ValidationCode.TOO_SHORT)
-        if (max != null && value.length > max) return validation(false, ValidationCode.TOO_LONG)
+        val length = when (element) {
+            is JsonNull -> 0
+            is JsonArray -> element.size
+            else -> args.asString(element, "value").length
+        }
+        if (min != null && length < min) return validation(false, ValidationCode.TOO_SHORT)
+        if (max != null && length > max) return validation(false, ValidationCode.TOO_LONG)
         return validation(true, null)
     }
 
@@ -765,14 +770,24 @@ internal class Evaluator(val context: EvaluationContext) {
     /**
      * The string for the value's plural category, falling back to `other`.
      *
+     * `zero`, `one` and `two` name the numbers 0, 1 and 2 before they name categories: English has
+     * no `zero` category, and an agent that writes `zero: "No items"` means it for 0 anyway.
+     *
      * The fallback is what the guide specifies, and it is also why `other` is the one required
      * argument: a locale whose rules name a category the agent did not supply still renders.
      */
     private fun pluralize(args: CallArguments): JsonElement {
         val element = args.require("value")
         if (element is JsonNull) return JsonNull
-        val category = context.locale.pluralCategory(args.asNumber(element, "value"))
-        val text = args.optionalString(category.argumentName)
+        val number = args.asNumber(element, "value")
+        val exact = when (number) {
+            0.0 -> PluralCategory.ZERO
+            1.0 -> PluralCategory.ONE
+            2.0 -> PluralCategory.TWO
+            else -> null
+        }
+        val text = exact?.let { args.optionalString(it.argumentName) }
+            ?: args.optionalString(context.locale.pluralCategory(number).argumentName)
             ?: args.optionalString(PluralCategory.OTHER.argumentName)
             ?: throw A2uiFunctionException(
                 "`pluralize` requires an argument `other`.",
@@ -976,11 +991,11 @@ internal class CallArguments(
      * `catalog.json` types `required`, `email`, `regex`, `length` and `numeric` as
      * `"returnType": "validationResult"` -- the object this evaluator builds -- while the basic
      * catalog implementation guide's prose for each of the five says it returns `true` or `false`,
-     * and `common_types.json` describes `checks` as "function calls that must return a boolean".
+     * and `common_types.json` describes `@checks` as "function calls that must return a boolean".
      * `and`, `or` and `not` are typed `"returnType": "boolean"` under either reading.
      *
      * The specification's own examples settle which way the leniency has to run: both
-     * `09_login-form` and `32_advanced-form-validator` write
+     * `login-form` and `advanced-form-validator` write
      * `and(values: [email(...), length(...)])`, nesting a `validationResult` where a `boolean` is
      * typed. Refusing that would fail the payloads the specification ships to demonstrate the
      * feature, so an object carrying a boolean `valid` is read as that boolean.

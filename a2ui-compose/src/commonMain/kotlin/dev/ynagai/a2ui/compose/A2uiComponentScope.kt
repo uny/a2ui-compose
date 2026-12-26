@@ -364,6 +364,7 @@ public data class A2uiComponentScope internal constructor(
                         timestamp = renderer.clock.nowIso8601(),
                         context = JsonObject(resolved),
                         userMessage = event.userMessage?.let { resolveDynamicString(it) },
+                        catalogId = component.catalogId?.takeIf { it != surface?.catalogId },
                     ),
                 )
             }
@@ -399,7 +400,7 @@ public data class A2uiComponentScope internal constructor(
             A2uiJson.strict.decodeFromJsonElement(DynamicValue.serializer(), raw)
         }.getOrNull()
         val path = (decoded as? DataBinding)?.path ?: return null
-        val pointer = runCatching { JsonPointer.parse(path) }.getOrNull() ?: return null
+        val pointer = runCatching { JsonPointer.parseBinding(path) }.getOrNull() ?: return null
         return evaluationScope.rebase(pointer)
     }
 }

@@ -27,9 +27,12 @@ public sealed interface RendererToAgentMessage
  * [context] holds the component's `action.event.context` with every binding already resolved, so
  * its values are plain JSON rather than [DynamicValue]s.
  *
- * [additional] exists because `renderer_to_agent.json` does not close this object — unlike every
- * sibling message, `action` omits `additionalProperties: false`. Keys outside the ones modelled
- * here are therefore carried through rather than rejected.
+ * [catalogId] names the catalog that owns the source component, and is set only when that differs
+ * from the surface's default.
+ *
+ * [additional] carries keys outside the ones modelled here. `renderer_to_agent.json` left this
+ * object open until upstream #4798 closed it, so an agent on a later revision refuses an action
+ * that carries any.
  */
 @Serializable(with = ActionMessageSerializer::class)
 public data class ActionMessage(
@@ -41,6 +44,7 @@ public data class ActionMessage(
     public val userMessage: String? = null,
     public val metadata: Metadata? = null,
     public val additional: Map<String, JsonElement> = emptyMap(),
+    public val catalogId: String? = null,
 ) : RendererToAgentMessage
 
 /** Asks the agent to run a function remotely on the renderer's behalf. */
@@ -135,8 +139,10 @@ public sealed interface RendererErrorMessage : RendererToAgentMessage {
 // --- serializers ---------------------------------------------------------------------------
 
 internal object ActionMessageSerializer : KSerializer<ActionMessage> {
-    private val MODELLED =
-        setOf("name", "surfaceId", "sourceComponentId", "timestamp", "context", "userMessage", "metadata")
+    private val MODELLED = setOf(
+        "name", "surfaceId", "sourceComponentId", "catalogId", "timestamp", "context", "userMessage",
+        "metadata",
+    )
 
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     override val descriptor: SerialDescriptor = SerialDescriptor(
@@ -159,6 +165,7 @@ internal object ActionMessageSerializer : KSerializer<ActionMessage> {
                 json.decodeFromJsonElement(Metadata.serializer(), it)
             },
             additional = obj.filterKeys { it !in MODELLED },
+            catalogId = obj.optionalString("catalogId", "action"),
         )
     }
 
@@ -170,6 +177,7 @@ internal object ActionMessageSerializer : KSerializer<ActionMessage> {
                 value.userMessage?.let { put("userMessage", JsonPrimitive(it)) }
                 put("surfaceId", JsonPrimitive(value.surfaceId))
                 put("sourceComponentId", JsonPrimitive(value.sourceComponentId))
+                value.catalogId?.let { put("catalogId", JsonPrimitive(it)) }
                 put("timestamp", JsonPrimitive(value.timestamp))
                 put("context", value.context)
                 value.metadata?.let {

@@ -97,7 +97,7 @@ class MessageValidationTest {
                 "components": [{"id": "root", "component": "Text", "text": "x"}]}}""",
             """{"version": "1.0", "updateComponents": {"surfaceId": "s", "components": [
                 {"id": "t", "component": "Text", "text": "x",
-                 "metadata": {"extensions": {"123bad": 1}}}]}}""",
+                 "@metadata": {"extensions": {"123bad": 1}}}]}}""",
         )) {
             assertFalse(check(payload).isValid, payload)
         }
@@ -203,7 +203,7 @@ class MessageValidationTest {
         )) {
             val result = check(
                 """{"version": "1.0", "updateComponents": {"surfaceId": "s", "components": [
-                    {"id": "t", "component": "Text", "text": "x", "accessibility": $attributes}]}}""",
+                    {"id": "t", "component": "Text", "text": "x", "@accessibility": $attributes}]}}""",
             )
             assertTrue(result.isValid, "$attributes -> ${result.violations}")
         }
@@ -219,7 +219,7 @@ class MessageValidationTest {
         )) {
             val result = check(
                 """{"version": "1.0", "updateComponents": {"surfaceId": "s", "components": [
-                    {"id": "t", "component": "Text", "text": "x", "accessibility": $attributes}]}}""",
+                    {"id": "t", "component": "Text", "text": "x", "@accessibility": $attributes}]}}""",
             )
             assertFalse(result.isValid, "$attributes should have been rejected")
         }

@@ -19,7 +19,7 @@ import kotlinx.serialization.json.contentOrNull
  * implementation's decoder made of it.
  */
 public data class Example(
-    /** The file this came from, e.g. `00_simple-text.json`. */
+    /** The file this came from, e.g. `scaffold-simple-text.json`. */
     public val file: String,
     /** The example's own title, e.g. `Simple Text`. */
     public val name: String,
@@ -53,11 +53,11 @@ public data class Example(
 
     public companion object {
         internal val FOUNDATIONAL = setOf(
-            "00_simple-text",
-            "00_row-layout",
-            "00_complex-layout",
-            "00_interactive-button",
-            "00_simple-login-form",
+            "scaffold-simple-text",
+            "scaffold-row-layout",
+            "scaffold-complex-layout",
+            "scaffold-interactive-button",
+            "scaffold-simple-login-form",
         )
     }
 }

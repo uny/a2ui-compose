@@ -191,18 +191,18 @@ class GalleryAppTest {
     }
 
     private companion object {
-        val simpleText = EXAMPLES.single { it.file == "00_simple-text.json" }
-        val rowLayout = EXAMPLES.single { it.file == "00_row-layout.json" }
-        val interactiveButton = EXAMPLES.single { it.file == "00_interactive-button.json" }
+        val simpleText = EXAMPLES.single { it.file == "scaffold-simple-text.json" }
+        val rowLayout = EXAMPLES.single { it.file == "scaffold-row-layout.json" }
+        val interactiveButton = EXAMPLES.single { it.file == "scaffold-interactive-button.json" }
 
-        /** `00_simple-text.json`'s one line, with the Markdown heading marker rendered away. */
+        /** `scaffold-simple-text.json`'s one line, with the Markdown heading marker rendered away. */
         const val SIMPLE_TEXT_BODY = "Hello, Minimal Catalog!"
 
-        /** `00_row-layout.json`'s two cells. */
+        /** `scaffold-row-layout.json`'s two cells. */
         const val ROW_LAYOUT_LEFT = "Left Content"
         const val ROW_LAYOUT_RIGHT = "Right Content"
 
-        /** `00_interactive-button.json`'s `Button`, by the label its child `Text` carries. */
+        /** `scaffold-interactive-button.json`'s `Button`, by the label its child `Text` carries. */
         const val INTERACTIVE_BUTTON_LABEL = "Click Me"
     }
 }

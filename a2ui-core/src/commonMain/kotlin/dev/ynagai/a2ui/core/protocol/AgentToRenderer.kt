@@ -3,6 +3,7 @@ package dev.ynagai.a2ui.core.protocol
 import dev.ynagai.a2ui.core.A2ui
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
@@ -22,6 +23,17 @@ import kotlinx.serialization.json.buildJsonObject
  * so a protocol model that closed this set could only ever be right for one catalog. Resolving
  * [properties] against the catalog, and rejecting a component that carries one the catalog does
  * not define, is the validator's job.
+ *
+ * On the wire the optional envelope keys are `@catalogId`, `@accessibility` and `@metadata`, so a
+ * catalog may declare properties under the bare names. The bare names were the envelope until
+ * upstream #4044 and are still read as it when the `@` form is absent, as the upstream SDKs do for
+ * the transition; only the `@` forms are written. **Decoding has no catalog to consult**, so a
+ * catalog's own bare `catalogId`, `accessibility` or `metadata` is told apart from the old
+ * envelope only when the component also carries the `@` form of that key, or, for the last two,
+ * when the value is not one the envelope could hold. The bare key is then in [properties].
+ *
+ * `@checks` is a mixin the catalog opts a component into rather than part of every envelope, so it
+ * stays in [properties], under whichever of [Checkable.KEY] and [Checkable.LEGACY_KEY] was sent.
  */
 @Serializable(with = ComponentSerializer::class)
 public data class Component(
@@ -49,7 +61,8 @@ public sealed interface AgentToRendererMessage
 /**
  * Creates a surface and begins rendering it.
  *
- * [surfaceId] must be unique for the renderer's lifetime; re-creating a live surface is an error.
+ * [surfaceId] must be unique among live surfaces; re-creating a live one is an error, and an id may
+ * be reused once its surface is deleted.
  */
 @Serializable
 public data class CreateSurfaceMessage(
@@ -90,7 +103,7 @@ public data class UpdateDataModelMessage(
     public val value: JsonElement,
 ) : AgentToRendererMessage
 
-/** Deletes a live surface. */
+/** Deletes a surface. Naming one that does not exist is a no-op rather than an error. */
 @Serializable
 public data class DeleteSurfaceMessage(
     public val surfaceId: String,
@@ -149,7 +162,36 @@ internal object AgentFunctionResponseMessageSerializer : KSerializer<AgentFuncti
  * catalog-defined property looks like from the protocol's side.
  */
 internal object ComponentSerializer : KSerializer<Component> {
-    private val ENVELOPE = setOf("id", "component", "catalogId", "accessibility", "metadata")
+    private const val CATALOG_ID = "catalogId"
+    private const val ACCESSIBILITY = "accessibility"
+    private const val METADATA = "metadata"
+
+    /** The keys this writes, which are the ones a [Component.properties] entry may not claim. */
+    private val ENVELOPE =
+        setOf("id", "component", "@$CATALOG_ID", "@$ACCESSIBILITY", "@$METADATA")
+
+    /** The wire key carrying envelope member [name]: the `@` form, else the bare one, else null. */
+    private fun JsonObject.envelopeKey(name: String): String? =
+        "@$name".takeIf { it in this } ?: name.takeIf { it in this }
+
+    /**
+     * Envelope member [name] and the wire key it came under, or null when neither key carries one.
+     *
+     * A value [read] refuses is an error under the `@` form, which nothing but the envelope may
+     * use. Under the bare one it is a catalog's own property: raising would lose the whole message,
+     * and a malformed envelope from an older agent is still refused by the validator.
+     *
+     * Not for `catalogId`, which is an error under either key: a component read without the catalog
+     * it names would be taken for one of the surface's default catalog.
+     */
+    private fun <T> JsonObject.annotation(name: String, read: (JsonElement) -> T): Pair<String, T>? {
+        val key = envelopeKey(name) ?: return null
+        return try {
+            key to read(getValue(key))
+        } catch (refused: SerializationException) {
+            if (key == name) null else throw refused
+        }
+    }
 
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     override val descriptor: SerialDescriptor =
@@ -160,17 +202,22 @@ internal object ComponentSerializer : KSerializer<Component> {
         val obj = decoder.jsonObjectOrFail("Component")
         val id = obj.requiredString("id", "Component")
         val type = obj.requiredString("component", "Component")
+        val catalogId = obj.envelopeKey(CATALOG_ID)
+        val accessibility = obj.annotation(ACCESSIBILITY) {
+            json.decodeFromJsonElement(AccessibilityAttributes.serializer(), it)
+        }
+        val metadata = obj.annotation(METADATA) {
+            json.decodeFromJsonElement(Metadata.serializer(), it)
+        }
+        val consumed =
+            setOfNotNull("id", "component", catalogId, accessibility?.first, metadata?.first)
         return Component(
             id = id,
             component = type,
-            catalogId = obj.optionalString("catalogId", "Component"),
-            accessibility = obj["accessibility"]?.let {
-                json.decodeFromJsonElement(AccessibilityAttributes.serializer(), it)
-            },
-            metadata = obj["metadata"]?.let {
-                json.decodeFromJsonElement(Metadata.serializer(), it)
-            },
-            properties = obj.filterKeys { it !in ENVELOPE },
+            catalogId = catalogId?.let { obj.optionalString(it, "Component") },
+            accessibility = accessibility?.second,
+            metadata = metadata?.second,
+            properties = obj.filterKeys { it !in consumed },
         )
     }
 
@@ -180,12 +227,12 @@ internal object ComponentSerializer : KSerializer<Component> {
             buildJsonObject {
                 put("id", JsonPrimitive(value.id))
                 put("component", JsonPrimitive(value.component))
-                value.catalogId?.let { put("catalogId", JsonPrimitive(it)) }
+                value.catalogId?.let { put("@$CATALOG_ID", JsonPrimitive(it)) }
                 value.accessibility?.let {
-                    put("accessibility", json.json.encodeToJsonElement(AccessibilityAttributes.serializer(), it))
+                    put("@$ACCESSIBILITY", json.json.encodeToJsonElement(AccessibilityAttributes.serializer(), it))
                 }
                 value.metadata?.let {
-                    put("metadata", json.json.encodeToJsonElement(Metadata.serializer(), it))
+                    put("@$METADATA", json.json.encodeToJsonElement(Metadata.serializer(), it))
                 }
                 value.properties.carryThrough(ENVELOPE).forEach { (key, element) ->
                     put(key, element)

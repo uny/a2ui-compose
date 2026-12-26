@@ -10,7 +10,7 @@ import dev.ynagai.a2ui.core.protocol.Severity
 /**
  * The message a failing check puts under an input.
  *
- * Drawn by every input in this module and by none of the containers, because `checks` is the
+ * Drawn by every input in this module and by none of the containers, because `@checks` is the
  * catalog's `Checkable` mixin and that is exactly who carries it. A `Button` is the one checkable
  * that shows nothing here: the protocol gives it a different consequence -- it is disabled -- and a
  * button that was both greyed out and captioned with the reason would say it twice.

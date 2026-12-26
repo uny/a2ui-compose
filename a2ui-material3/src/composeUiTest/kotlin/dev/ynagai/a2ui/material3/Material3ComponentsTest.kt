@@ -87,7 +87,7 @@ class Material3ComponentsTest {
 
     @Test
     fun a_nested_row_does_not_eat_the_width_its_parent_was_spreading() = runComposeUiTest {
-        // The specification's own `01_flight-status` shape: a `spaceBetween` row holding a row and
+        // The specification's own `flight-status` shape: a `spaceBetween` row holding a row and
         // a text. A renderer that fills every row's width unconditionally puts the inner row across
         // the whole parent and leaves the date at zero width, pinned to the left.
         setContent { Surface(NESTED_ROWS) }
@@ -132,7 +132,7 @@ class Material3ComponentsTest {
 
     @Test
     fun a_long_text_in_a_row_shares_the_width_rather_than_taking_it() = runComposeUiTest {
-        // The specification's `13_coffee-order` shape -- a `spaceBetween` row holding a column of
+        // The specification's `coffee-order` shape -- a `spaceBetween` row holding a column of
         // texts and a price -- with an item name long enough to wrap. Compose's own `Row` measures
         // the column first against the whole width, the name wraps at that width, and the price
         // measures at zero. The upstream issue (a2ui-project/a2ui#2710) calls it main-axis space

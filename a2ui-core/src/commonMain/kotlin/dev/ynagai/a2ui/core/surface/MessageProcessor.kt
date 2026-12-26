@@ -251,7 +251,9 @@ public object MessageProcessor {
         state: RendererState,
         message: DeleteSurfaceMessage,
     ): ProcessResult {
-        state.require(message.surfaceId, "deleteSurface")
+        // Unknown is a no-op and "MUST NOT emit an error" (upstream #4798), so there is no effect to
+        // report either: nothing was deleted.
+        if (message.surfaceId !in state.surfaces) return ProcessResult(state, emptyList())
         return ProcessResult(
             state.copy(surfaces = state.surfaces - message.surfaceId),
             listOf(RendererEffect.SurfaceDeleted(message.surfaceId)),

@@ -18,6 +18,13 @@ import kotlinx.serialization.json.JsonPrimitive
  *
  * The text is generated from `a2ui-core/spec/` at build time and is byte-for-byte the
  * specification's own; see `a2ui-core/spec/README.md` for the revision each was taken from.
+ *
+ * **The published schemas do not name a catalog, so checking against one is this library's
+ * composition.** Since upstream #4798, `Component` stops at the envelope and `FunctionCall` accepts
+ * any arguments, and "validated against its resolved catalog" is prose. [commonTypes] and
+ * [agentToRenderer] are those documents as published. What [documents] registers under the same
+ * `$id`s are copies in which the two definitions are joined to `catalog.json`, the way the
+ * specification's own harness joins them (`setup_catalog_alias` in `test/run_tests.py`).
  */
 public object ProtocolSchemas {
     /** The URI `common_types.json` publishes as its `$id`. */
@@ -34,10 +41,10 @@ public object ProtocolSchemas {
     /** The URI of the JSON Schema 2020-12 meta-schema. See [metaSchemaStandIn]. */
     public const val META_SCHEMA_URI: String = "https://json-schema.org/draft/2020-12/schema"
 
-    /** `common_types.json`. */
+    /** `common_types.json`, as published. [documents] carries the copy payloads are checked against. */
     public val commonTypes: JsonObject by lazy { parse(ProtocolSchemaSources.COMMON_TYPES) }
 
-    /** `agent_to_renderer.json`. */
+    /** `agent_to_renderer.json`, as published. [documents] carries the copy payloads are checked against. */
     public val agentToRenderer: JsonObject by lazy { parse(ProtocolSchemaSources.AGENT_TO_RENDERER) }
 
     /** `renderer_to_agent.json`. */
@@ -69,11 +76,59 @@ public object ProtocolSchemas {
         )
     }
 
-    /** Every document, in the shape [SchemaRegistry.of] takes. */
+    /** [commonTypes] with `FunctionCall` joined to the functions of the catalog in play. */
+    private val composedCommonTypes: JsonObject by lazy {
+        commonTypes.composing("FunctionCall") { published ->
+            JsonObject(
+                mapOf(
+                    "allOf" to JsonArray(
+                        listOf(
+                            published,
+                            parse(
+                                """{"oneOf": [
+                                    {"${'$'}ref": "#/${'$'}defs/IndexSystemFunction"},
+                                    {"${'$'}ref": "$CATALOG_PLACEHOLDER#/${'$'}defs/anyFunction"}
+                                ]}""",
+                            ),
+                        ),
+                    ),
+                ),
+            )
+        }
+    }
+
+    /**
+     * [agentToRenderer] with `Component` joined to the components of the catalog in play, and
+     * closed: without `unevaluatedProperties`, a property no schema declares would be accepted.
+     */
+    private val composedAgentToRenderer: JsonObject by lazy {
+        agentToRenderer.composing("Component") { published ->
+            JsonObject(
+                mapOf(
+                    "allOf" to JsonArray(
+                        listOf(
+                            published,
+                            parse("""{"${'$'}ref": "$CATALOG_PLACEHOLDER#/${'$'}defs/anyComponent"}"""),
+                        ),
+                    ),
+                    "unevaluatedProperties" to JsonPrimitive(false),
+                ),
+            )
+        }
+    }
+
+    /** This document with `$defs/[name]` replaced by what [compose] makes of it. */
+    private fun JsonObject.composing(name: String, compose: (JsonElement) -> JsonElement): JsonObject {
+        val definitions = getValue("\$defs") as JsonObject
+        val composed = definitions + (name to compose(definitions.getValue(name)))
+        return JsonObject(this + ("\$defs" to JsonObject(composed)))
+    }
+
+    /** Every document payloads are checked against, in the shape [SchemaRegistry.of] takes. */
     public val documents: List<JsonObject>
         get() = listOf(
-            commonTypes,
-            agentToRenderer,
+            composedCommonTypes,
+            composedAgentToRenderer,
             rendererToAgent,
             catalogDefinition,
             metaSchemaStandIn,
@@ -147,7 +202,7 @@ public object ProtocolSchemas {
      * Where a component is checked from: `agent_to_renderer.json#/$defs/Component`.
      *
      * Not the catalog's own `anyComponent`. That one describes the catalog-defined half only,
-     * while this composes it with `ComponentCommon` — which is what carries `id`, `accessibility`
+     * while this composes it with `ComponentCommon` — which is what carries `id`, `@accessibility`
      * and the extension-key rule — and with the constraint that no message may name a component
      * `Surface`, and closes the result with `unevaluatedProperties`.
      */

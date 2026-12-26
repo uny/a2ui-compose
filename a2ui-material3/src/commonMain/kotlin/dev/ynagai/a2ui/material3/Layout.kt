@@ -234,7 +234,7 @@ internal fun Component.enumProperty(name: String): String? =
  *
  * The implementation guide asks a row to "fill the available width", and taken literally that is
  * wrong for a row inside a row: the inner one claims the whole width and the outer one's
- * `spaceBetween` has nothing left to spread. The specification's own `01_flight-status` is that
+ * `spaceBetween` has nothing left to spread. The specification's own `flight-status` is that
  * payload -- a `spaceBetween` row holding a row and a date -- so this is a layout the corpus
  * breaks, not a hypothetical.
  *
@@ -312,7 +312,7 @@ private fun crossAlignment(align: String?): CrossAlignment = when (align) {
  * minimum -- and a weighted child grows into what is left. Compose's own `Row` cannot do the
  * first half. It measures weightless children in order, each against whatever its predecessors
  * left, so a `Column` of text that wraps at the row's full width leaves the price beside it
- * measuring at zero: the specification's `13_coffee-order` with a long item name, and every
+ * measuring at zero: the specification's `coffee-order` with a long item name, and every
  * `label`/`value` pair in the corpus once the label is long enough. A parent cannot measure a
  * child, find it too big, and measure it again -- Compose measures once -- so fairness has to be
  * decided *before* measuring, from the sizes the children would like.
@@ -662,7 +662,7 @@ private class FlexMeasurePolicy(
                     // Exactly the share, even below the child's own minimum. The web would hold a
                     // `flex: N` child at its min-content (`min-width: auto`) and let the row
                     // overflow; here the agent asked for proportions -- the specification's
-                    // `33_financial-data-grid` is four weighted columns -- and a grid whose widest
+                    // `financial-data-grid` is four weighted columns -- and a grid whose widest
                     // figure pushes the row off a phone is worse than a cell that wraps its figure.
                     // A deliberate departure, and the one place this layout is not flexbox.
                     take(index, share, share)

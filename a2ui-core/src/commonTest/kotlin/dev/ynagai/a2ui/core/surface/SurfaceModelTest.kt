@@ -152,6 +152,36 @@ class SurfaceModelTest {
     }
 
     @Test
+    fun `an empty path or a dot is the item the template is drawing`() {
+        // `["Buy milk"]` has no member to name, so this is how an agent binds to the item itself.
+        // Upstream's Express compiler writes `{"@path": ""}` for it.
+        val model = surface(data = """{"rows": [["a", "b"], ["c"]]}""")
+        val row = EvaluationScope.Root.iterate(JsonPointer.parse("/rows"), 1)
+        for (path in listOf("", ".")) {
+            val pointer = JsonPointer.parseBinding(path)
+            assertEquals(JsonPointer.parse("/rows/1"), row.rebase(pointer), path)
+            assertEquals(JsonPrimitive("c"), model.read(JsonPointer.parse("/rows/1/0"), row.iterate(pointer, 0)), path)
+            // With no template around it, the scope is the whole data model.
+            assertEquals(JsonPointer.ROOT, EvaluationScope.Root.rebase(pointer), path)
+        }
+        assertEquals(JsonPointer.ROOT, row.rebase(JsonPointer.parseBinding("/")))
+    }
+
+    @Test
+    fun `a nested template iterates the item when its path is empty`() {
+        val model = surface(
+            """{"id": "root", "component": "Column", "children": {"componentId": "row", "path": "/rows"}}""",
+            """{"id": "row", "component": "Row", "children": {"componentId": "cell", "path": ""}}""",
+            """{"id": "cell", "component": "Text", "text": {"@path": ""}}""",
+            data = """{"rows": [["a", "b"], ["c"]]}""",
+        )
+        assertEquals(
+            listOf("/rows/0/0", "/rows/0/1", "/rows/1/0"),
+            model.walk(resolver).filter { it.first.id == "cell" }.map { it.second.base.toString() },
+        )
+    }
+
+    @Test
     fun `a relative binding outside a template resolves from the root`() {
         val model = surface(data = """{"name": "Alice"}""")
         assertEquals(JsonPrimitive("Alice"), model.read(JsonPointer.parse("name")))

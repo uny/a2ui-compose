@@ -31,6 +31,19 @@ class JsonPointerTest {
     }
 
     @Test
+    fun `a binding's empty path is relative and its other paths parse as usual`() {
+        for (path in listOf("", ".")) {
+            val pointer = JsonPointer.parseBinding(path)
+            assertTrue(!pointer.isAbsolute, path)
+            assertEquals(emptyList(), pointer.tokens, path)
+        }
+        for (path in listOf("/", "/a/b", "a", "./a", "..")) {
+            assertEquals(JsonPointer.parse(path), JsonPointer.parseBinding(path), path)
+        }
+        assertFailsWith<A2uiFormatException> { JsonPointer.parseBinding("/a~2b") }
+    }
+
+    @Test
     fun `a leading slash makes a pointer absolute and its absence makes it relative`() {
         val absolute = JsonPointer.parse("/user/name")
         assertTrue(absolute.isAbsolute)

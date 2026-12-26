@@ -136,6 +136,19 @@ class LocaleFormatterTest {
     }
 
     @Test
+    fun pluralizeReadsZeroOneAndTwoAsNumbersBeforeCategories() {
+        // English has neither a `zero` nor a `two` category.
+        fun plural(value: String) =
+            text("pluralize", """{"value":$value,"zero":"none","one":"","two":"a pair","other":"many"}""")
+        assertEquals("none", plural("0"))
+        assertEquals("", plural("1"))
+        assertEquals("a pair", plural("2"))
+        assertEquals("many", plural("3"))
+        assertEquals("many", plural("0.5"))
+        assertEquals("many", text("pluralize", """{"value":0,"one":"one","other":"many"}"""))
+    }
+
+    @Test
     fun pluralizeFailsWhenNeitherTheCategoryNorTheFallbackIsSupplied() {
         // The schema makes `other` required; the evaluator only has to notice when the value it
         // needs is missing, which for a count of 5 is `other` itself.

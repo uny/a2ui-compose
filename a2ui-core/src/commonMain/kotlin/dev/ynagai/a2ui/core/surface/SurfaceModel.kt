@@ -204,6 +204,6 @@ public fun ChildList.asReference(property: String): ChildReference = when (this)
     is ChildList.Template -> ChildReference.Template(
         property,
         componentId,
-        JsonPointer.parse(path),
+        JsonPointer.parseBinding(path),
     )
 }

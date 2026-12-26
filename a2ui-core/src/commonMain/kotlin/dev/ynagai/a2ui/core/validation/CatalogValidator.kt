@@ -116,8 +116,13 @@ public class CatalogValidator private constructor(
         }
         val encoded = A2uiJson.strict.encodeToJsonElement(Component.serializer(), component)
         return when (val resolution = resolve(component.catalogId, surfaceDefault)) {
-            is CatalogResolution.Found ->
-                evaluate(registryFor(resolution.catalogId), ProtocolSchemas.component, encoded)
+            is CatalogResolution.Found -> {
+                val registry = registryFor(resolution.catalogId)
+                val legacy = LegacyEnvelope(registry, limits)
+                legacy.restore(
+                    evaluate(registry, ProtocolSchemas.component, legacy.component(encoded)),
+                )
+            }
             CatalogResolution.Unspecified -> refuse(
                 "`${component.id}` names no catalog and the surface sets no default, so there is " +
                     "nothing that says what a `${component.component}` may carry.",
@@ -152,16 +157,33 @@ public class CatalogValidator private constructor(
      * Takes the raw element rather than a decoded message on purpose. A decoded one has already
      * been through the model's own strict parse, which refuses much of what this is meant to
      * report on — a payload that fails to decode never reaches a checker at all.
+     *
+     * A component's envelope keys may be written with or without their `@`, as decoding reads them;
+     * see [Component].
      */
     public fun validateMessage(
         message: JsonElement,
         direction: MessageDirection = MessageDirection.AGENT_TO_RENDERER,
         catalogId: String?,
-    ): SchemaValidation = evaluate(
-        registry = registryFor(catalogId),
-        location = ProtocolSchemas.message(direction),
-        instance = message,
-    )
+    ): SchemaValidation {
+        val registry = registryFor(catalogId)
+        val legacy = LegacyEnvelope(registry, limits)
+        return legacy.restore(
+            evaluate(registry, ProtocolSchemas.message(direction), legacy.message(message)),
+        )
+    }
+
+    /**
+     * [validateMessage] without the transition's reading of bare envelope keys: what the published
+     * schema alone says. The specification's schema suite asserts that such a key is refused, while
+     * its SDK suites assert that a validator accepts it, so the two need separate entries.
+     */
+    internal fun validateAgainstSchema(
+        message: JsonElement,
+        direction: MessageDirection,
+        catalogId: String?,
+    ): SchemaValidation =
+        evaluate(registryFor(catalogId), ProtocolSchemas.message(direction), message)
 
     private fun evaluate(
         registry: SchemaRegistry,

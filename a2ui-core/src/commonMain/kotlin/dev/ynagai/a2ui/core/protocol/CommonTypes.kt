@@ -90,7 +90,12 @@ public sealed interface ChildList {
     ) : ChildList
 }
 
-/** One validation check on an input component. [condition] evaluates to a [ValidationResult]. */
+/**
+ * One validation check on an input component. [condition] evaluates to a [ValidationResult].
+ *
+ * [message] overrides the message a condition *function* returns, and is only the fallback for a
+ * [ValidationResult] a condition *path* reads out of the data model.
+ */
 @Serializable
 public data class CheckRule(
     public val condition: BoundValue,
@@ -98,14 +103,22 @@ public data class CheckRule(
 )
 
 /**
- * The `checks` mixin that catalog schemas fold into input components.
+ * The `@checks` mixin that catalog schemas fold into input components.
  *
  * Components carry their catalog-defined properties as an unparsed bag (see `Component`), so this
  * type is not reached by decoding a component directly — it is the shape the validator reads
- * `checks` back out as once the catalog says the component is checkable.
+ * `@checks` back out as once the catalog says the component is checkable.
  */
 @Serializable
-public data class Checkable(public val checks: List<CheckRule>? = null)
+public data class Checkable(@SerialName(KEY) public val checks: List<CheckRule>? = null) {
+    public companion object {
+        /** The key the rules travel under. */
+        public const val KEY: String = "@checks"
+
+        /** The key they travelled under before upstream #4044, still read when [KEY] is absent. */
+        public const val LEGACY_KEY: String = "checks"
+    }
+}
 
 /** The event an [Action.Event] dispatches to the agent. */
 @Serializable

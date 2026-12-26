@@ -74,6 +74,20 @@ val generateCoreConformanceSuites = embedSpecDocuments(
 )
 
 /**
+ * What upstream's Agent SDK builders must write for v1.0: the golden files under
+ * `conformance/agent/builder/golden/v1_0/`. A renderer that refuses one refuses the SDK's output.
+ *
+ * Without named constants, since the filenames begin with a digit.
+ */
+val generateAgentGoldens = embedSpecDocuments(
+    taskName = "generateAgentGoldens",
+    packageName = "dev.ynagai.a2ui.core.conformance",
+    objectName = "AgentGoldenSources",
+    directory = "conformance/agent/builder",
+    namedConstants = false,
+)
+
+/**
  * The `XID_Start` / `XID_Continue` tables the specification's identifier rule is defined against.
  *
  * Generated rather than approximated: `\p{XID_Start}` is not a property `Regex` supports on
@@ -171,6 +185,7 @@ kotlin {
             kotlin.srcDir(generateCatalogFixtures)
             kotlin.srcDir(generateConformanceCases)
             kotlin.srcDir(generateCoreConformanceSuites)
+            kotlin.srcDir(generateAgentGoldens)
         }
         commonMain.dependencies {
             api(libs.kotlinx.serialization.json)

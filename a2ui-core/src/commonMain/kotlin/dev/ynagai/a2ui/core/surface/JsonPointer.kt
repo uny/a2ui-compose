@@ -17,7 +17,8 @@ import kotlinx.serialization.json.JsonPrimitive
  *   model no matter where the component using it sits in the UI tree.
  * - A **relative** pointer (`name`) resolves from the item currently being iterated by the
  *   enclosing list template — see [EvaluationScope]. RFC 6901 has no such form: every pointer it
- *   defines either is empty or begins with `/`.
+ *   defines either is empty or begins with `/`. The item itself is `""` or `.`, which only
+ *   [parseBinding] reads that way.
  *
  * **Deviation from RFC 6901, required by the specification.** Under the RFC, `/` is a pointer to
  * the member whose name is the empty string, and only `""` addresses the whole document. A2UI
@@ -70,6 +71,9 @@ public class JsonPointer private constructor(
     public companion object {
         /** The pointer to the whole data model. */
         public val ROOT: JsonPointer = JsonPointer(emptyList(), isAbsolute = true)
+
+        /** The pointer that adds nothing to the scope it is resolved in. */
+        private val CURRENT_SCOPE = JsonPointer(emptyList(), isAbsolute = false)
 
         /**
          * The token JSON Patch uses for "one past the last element" of an array.
@@ -144,6 +148,18 @@ public class JsonPointer private constructor(
             }
             return JsonPointer(tokens, absolute)
         }
+
+        /**
+         * Parses [raw] as the `path` of a data binding or of a list template, which a scope
+         * resolves: as [parse], except that `""` and `.` are the scope itself.
+         *
+         * Inside a template that is the item being drawn, which is the only way to bind to an item
+         * that is not an object. Outside one it is the whole data model, as `/` is everywhere.
+         * [parse] reads `""` as the whole data model because `updateDataModel.path`, its other
+         * use, has no scope to be relative to.
+         */
+        public fun parseBinding(raw: String): JsonPointer =
+            if (raw.isEmpty() || raw == ".") CURRENT_SCOPE else parse(raw)
 
         /** Builds an absolute pointer from already-unescaped [tokens]. */
         public fun of(vararg tokens: String): JsonPointer =

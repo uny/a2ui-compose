@@ -17,7 +17,7 @@ plugins {
  * target. Scanned rather than listed, so that taking a newer specification revision is a matter of
  * replacing the directory.
  *
- * Without named constants: the specification's filenames (`00_simple-text.json`) are not Kotlin
+ * Without named constants: the specification's filenames (`scaffold-simple-text.json`) are not Kotlin
  * identifiers, and nothing here reaches for one example by name -- the corpus is iterated.
  */
 val generateExampleSources = embedSpecDocuments(

@@ -226,7 +226,7 @@ public class CatalogChildResolver private constructor(
                 is JsonObject -> {
                     val componentId = value["componentId"].asId() ?: return
                     val pointer = value["path"].asId() ?: return
-                    val parsed = runCatching { JsonPointer.parse(pointer) }.getOrNull() ?: return
+                    val parsed = runCatching { JsonPointer.parseBinding(pointer) }.getOrNull() ?: return
                     out += ChildReference.Template(path.render(), componentId, parsed)
                 }
 

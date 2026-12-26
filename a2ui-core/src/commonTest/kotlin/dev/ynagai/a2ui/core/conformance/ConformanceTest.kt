@@ -34,7 +34,7 @@ class ConformanceTest {
         // A guard on the harness rather than on the implementation. Reading the wrong directory,
         // or a codegen that silently dropped a file, would otherwise show up as a green run over
         // fewer cases than the specification has.
-        assertEquals(177, CONFORMANCE_CASES.size, "the suite should hold 177 assertions")
+        assertEquals(183, CONFORMANCE_CASES.size, "the suite should hold 183 assertions")
         assertEquals(17, CONFORMANCE_CASES.map { it.file }.distinct().size)
     }
 

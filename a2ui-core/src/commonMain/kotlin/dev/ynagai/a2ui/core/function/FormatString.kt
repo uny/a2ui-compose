@@ -434,9 +434,9 @@ private fun isArgumentName(text: String): Boolean = isUnicodeIdentifier(text)
 /**
  * Whether [text] can be read as a JSON Pointer, absolute or relative.
  *
- * Deliberately loose — [JsonPointer.parse] is what actually validates the escapes — but not empty,
- * and free of the characters that would mean the expression was meant as something else and is
- * malformed. Whitespace is one of those: `${first name}` is a mistake, not a path with a space.
+ * Deliberately loose — [JsonPointer.parseBinding] is what actually validates the escapes — but not
+ * empty, and free of the characters that would mean the expression was meant as something else and
+ * is malformed. Whitespace is one of those: `${first name}` is a mistake, not a path with a space.
  */
 private fun isDataPath(text: String): Boolean =
     text.isNotEmpty() && text.none { it.isWhitespace() || it in "(){}$,:'\"" }

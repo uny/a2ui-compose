@@ -49,7 +49,7 @@ class ExampleCorpusTest {
         assertEquals(MESSAGES_EXPECTED, EXAMPLES.sumOf { it.decoded.size }, "vendored message count changed")
         // The title the Gallery lists an example under. Without this, `Example.name`'s fallback to
         // the bare filename covers a `name` that never parsed, and the list renders
-        // `00_simple-text` where the specification says `Simple Text`.
+        // `scaffold-simple-text` where the specification says `Simple Text`.
         val unnamed = EXAMPLES.filter { it.name == it.file.removeSuffix(".json") || it.name.isBlank() }
         assertTrue(unnamed.isEmpty(), "examples fell back to their filename for a name: ${unnamed.map { it.file }}")
         val undescribed = EXAMPLES.filter { it.description.isBlank() }.map { it.file }

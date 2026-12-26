@@ -961,10 +961,12 @@ final class dev.ynagai.a2ui.core.protocol/ActionEvent { // dev.ynagai.a2ui.core.
 }
 
 final class dev.ynagai.a2ui.core.protocol/ActionMessage : dev.ynagai.a2ui.core.protocol/RendererToAgentMessage { // dev.ynagai.a2ui.core.protocol/ActionMessage|null[0]
-    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlinx.serialization.json/JsonObject, kotlin/String? = ..., dev.ynagai.a2ui.core.protocol/Metadata? = ..., kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonElement> = ...) // dev.ynagai.a2ui.core.protocol/ActionMessage.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlinx.serialization.json.JsonObject;kotlin.String?;dev.ynagai.a2ui.core.protocol.Metadata?;kotlin.collections.Map<kotlin.String,kotlinx.serialization.json.JsonElement>){}[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlin/String, kotlinx.serialization.json/JsonObject, kotlin/String? = ..., dev.ynagai.a2ui.core.protocol/Metadata? = ..., kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonElement> = ..., kotlin/String? = ...) // dev.ynagai.a2ui.core.protocol/ActionMessage.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlinx.serialization.json.JsonObject;kotlin.String?;dev.ynagai.a2ui.core.protocol.Metadata?;kotlin.collections.Map<kotlin.String,kotlinx.serialization.json.JsonElement>;kotlin.String?){}[0]
 
     final val additional // dev.ynagai.a2ui.core.protocol/ActionMessage.additional|{}additional[0]
         final fun <get-additional>(): kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonElement> // dev.ynagai.a2ui.core.protocol/ActionMessage.additional.<get-additional>|<get-additional>(){}[0]
+    final val catalogId // dev.ynagai.a2ui.core.protocol/ActionMessage.catalogId|{}catalogId[0]
+        final fun <get-catalogId>(): kotlin/String? // dev.ynagai.a2ui.core.protocol/ActionMessage.catalogId.<get-catalogId>|<get-catalogId>(){}[0]
     final val context // dev.ynagai.a2ui.core.protocol/ActionMessage.context|{}context[0]
         final fun <get-context>(): kotlinx.serialization.json/JsonObject // dev.ynagai.a2ui.core.protocol/ActionMessage.context.<get-context>|<get-context>(){}[0]
     final val metadata // dev.ynagai.a2ui.core.protocol/ActionMessage.metadata|{}metadata[0]
@@ -988,7 +990,8 @@ final class dev.ynagai.a2ui.core.protocol/ActionMessage : dev.ynagai.a2ui.core.p
     final fun component6(): kotlin/String? // dev.ynagai.a2ui.core.protocol/ActionMessage.component6|component6(){}[0]
     final fun component7(): dev.ynagai.a2ui.core.protocol/Metadata? // dev.ynagai.a2ui.core.protocol/ActionMessage.component7|component7(){}[0]
     final fun component8(): kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonElement> // dev.ynagai.a2ui.core.protocol/ActionMessage.component8|component8(){}[0]
-    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlinx.serialization.json/JsonObject = ..., kotlin/String? = ..., dev.ynagai.a2ui.core.protocol/Metadata? = ..., kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonElement> = ...): dev.ynagai.a2ui.core.protocol/ActionMessage // dev.ynagai.a2ui.core.protocol/ActionMessage.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlinx.serialization.json.JsonObject;kotlin.String?;dev.ynagai.a2ui.core.protocol.Metadata?;kotlin.collections.Map<kotlin.String,kotlinx.serialization.json.JsonElement>){}[0]
+    final fun component9(): kotlin/String? // dev.ynagai.a2ui.core.protocol/ActionMessage.component9|component9(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlinx.serialization.json/JsonObject = ..., kotlin/String? = ..., dev.ynagai.a2ui.core.protocol/Metadata? = ..., kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonElement> = ..., kotlin/String? = ...): dev.ynagai.a2ui.core.protocol/ActionMessage // dev.ynagai.a2ui.core.protocol/ActionMessage.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlin.String;kotlinx.serialization.json.JsonObject;kotlin.String?;dev.ynagai.a2ui.core.protocol.Metadata?;kotlin.collections.Map<kotlin.String,kotlinx.serialization.json.JsonElement>;kotlin.String?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.ynagai.a2ui.core.protocol/ActionMessage.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.ynagai.a2ui.core.protocol/ActionMessage.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.ynagai.a2ui.core.protocol/ActionMessage.toString|toString(){}[0]
@@ -1223,6 +1226,11 @@ final class dev.ynagai.a2ui.core.protocol/Checkable { // dev.ynagai.a2ui.core.pr
     }
 
     final object Companion { // dev.ynagai.a2ui.core.protocol/Checkable.Companion|null[0]
+        final const val KEY // dev.ynagai.a2ui.core.protocol/Checkable.Companion.KEY|{}KEY[0]
+            final fun <get-KEY>(): kotlin/String // dev.ynagai.a2ui.core.protocol/Checkable.Companion.KEY.<get-KEY>|<get-KEY>(){}[0]
+        final const val LEGACY_KEY // dev.ynagai.a2ui.core.protocol/Checkable.Companion.LEGACY_KEY|{}LEGACY_KEY[0]
+            final fun <get-LEGACY_KEY>(): kotlin/String // dev.ynagai.a2ui.core.protocol/Checkable.Companion.LEGACY_KEY.<get-LEGACY_KEY>|<get-LEGACY_KEY>(){}[0]
+
         final val $childSerializers // dev.ynagai.a2ui.core.protocol/Checkable.Companion.$childSerializers|{}$childSerializers[0]
 
         final fun serializer(): kotlinx.serialization/KSerializer<dev.ynagai.a2ui.core.protocol/Checkable> // dev.ynagai.a2ui.core.protocol/Checkable.Companion.serializer|serializer(){}[0]
@@ -1766,6 +1774,7 @@ final class dev.ynagai.a2ui.core.surface/JsonPointer { // dev.ynagai.a2ui.core.s
 
         final fun of(kotlin/Array<out kotlin/String>...): dev.ynagai.a2ui.core.surface/JsonPointer // dev.ynagai.a2ui.core.surface/JsonPointer.Companion.of|of(kotlin.Array<out|kotlin.String>...){}[0]
         final fun parse(kotlin/String): dev.ynagai.a2ui.core.surface/JsonPointer // dev.ynagai.a2ui.core.surface/JsonPointer.Companion.parse|parse(kotlin.String){}[0]
+        final fun parseBinding(kotlin/String): dev.ynagai.a2ui.core.surface/JsonPointer // dev.ynagai.a2ui.core.surface/JsonPointer.Companion.parseBinding|parseBinding(kotlin.String){}[0]
     }
 }
 

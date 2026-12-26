@@ -283,8 +283,8 @@ public final class dev/ynagai/a2ui/core/protocol/ActionEvent$Companion {
 
 public final class dev/ynagai/a2ui/core/protocol/ActionMessage : dev/ynagai/a2ui/core/protocol/RendererToAgentMessage {
 	public static final field Companion Ldev/ynagai/a2ui/core/protocol/ActionMessage$Companion;
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ldev/ynagai/a2ui/core/protocol/Metadata;Ljava/util/Map;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ldev/ynagai/a2ui/core/protocol/Metadata;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ldev/ynagai/a2ui/core/protocol/Metadata;Ljava/util/Map;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ldev/ynagai/a2ui/core/protocol/Metadata;Ljava/util/Map;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
@@ -293,10 +293,12 @@ public final class dev/ynagai/a2ui/core/protocol/ActionMessage : dev/ynagai/a2ui
 	public final fun component6 ()Ljava/lang/String;
 	public final fun component7 ()Ldev/ynagai/a2ui/core/protocol/Metadata;
 	public final fun component8 ()Ljava/util/Map;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ldev/ynagai/a2ui/core/protocol/Metadata;Ljava/util/Map;)Ldev/ynagai/a2ui/core/protocol/ActionMessage;
-	public static synthetic fun copy$default (Ldev/ynagai/a2ui/core/protocol/ActionMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ldev/ynagai/a2ui/core/protocol/Metadata;Ljava/util/Map;ILjava/lang/Object;)Ldev/ynagai/a2ui/core/protocol/ActionMessage;
+	public final fun component9 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ldev/ynagai/a2ui/core/protocol/Metadata;Ljava/util/Map;Ljava/lang/String;)Ldev/ynagai/a2ui/core/protocol/ActionMessage;
+	public static synthetic fun copy$default (Ldev/ynagai/a2ui/core/protocol/ActionMessage;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;Ljava/lang/String;Ldev/ynagai/a2ui/core/protocol/Metadata;Ljava/util/Map;Ljava/lang/String;ILjava/lang/Object;)Ldev/ynagai/a2ui/core/protocol/ActionMessage;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAdditional ()Ljava/util/Map;
+	public final fun getCatalogId ()Ljava/lang/String;
 	public final fun getContext ()Lkotlinx/serialization/json/JsonObject;
 	public final fun getMetadata ()Ldev/ynagai/a2ui/core/protocol/Metadata;
 	public final fun getName ()Ljava/lang/String;
@@ -533,6 +535,8 @@ public final class dev/ynagai/a2ui/core/protocol/CheckRule$Companion {
 
 public final class dev/ynagai/a2ui/core/protocol/Checkable {
 	public static final field Companion Ldev/ynagai/a2ui/core/protocol/Checkable$Companion;
+	public static final field KEY Ljava/lang/String;
+	public static final field LEGACY_KEY Ljava/lang/String;
 	public fun <init> ()V
 	public fun <init> (Ljava/util/List;)V
 	public synthetic fun <init> (Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -1478,6 +1482,7 @@ public final class dev/ynagai/a2ui/core/surface/JsonPointer$Companion {
 	public final fun getROOT ()Ldev/ynagai/a2ui/core/surface/JsonPointer;
 	public final fun of ([Ljava/lang/String;)Ldev/ynagai/a2ui/core/surface/JsonPointer;
 	public final fun parse (Ljava/lang/String;)Ldev/ynagai/a2ui/core/surface/JsonPointer;
+	public final fun parseBinding (Ljava/lang/String;)Ldev/ynagai/a2ui/core/surface/JsonPointer;
 }
 
 public final class dev/ynagai/a2ui/core/surface/JsonPointerKt {

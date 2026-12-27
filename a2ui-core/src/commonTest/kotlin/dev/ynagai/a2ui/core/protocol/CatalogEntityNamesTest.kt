@@ -287,6 +287,12 @@ class CatalogEntityNamesTest {
             """{"allOf": [{"type": "object", "properties": {"@checks": {"type": "array"}}}]}""",
             """{"type": "object", "if": {"properties": {"@metadata": {"type": "object"}}},
                 "then": {"properties": {"@accessibility": {"type": "object"}}}}""",
+            """{"anyOf": [{"properties": {"@checks": {"type": "array"}}}]}""",
+            """{"oneOf": [{"properties": {"@catalogId": {"type": "string"}}}]}""",
+            """{"if": {"type": "object"}, "else": {"properties": {"@metadata": {"type": "object"}}}}""",
+            """{"not": {"properties": {"@checks": {"type": "array"}}}}""",
+            """{"dependentSchemas": {"style": {"properties": {"@checks": {"type": "array"}}}}}""",
+            """{"dependencies": {"style": {"properties": {"@checks": {"type": "array"}}}}}""",
         ).forEach { body ->
             json.decodeFromString<CatalogDefinition>(catalogWithComponentBody(body))
         }

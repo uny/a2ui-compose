@@ -208,6 +208,91 @@ class CatalogEntityNamesTest {
     }
 
     @Test
+    fun a_component_may_declare_the_reserved_envelope_keys_as_properties() {
+        // The spelling a custom catalog written after google/A2UI#4044 uses for an input: the
+        // envelope key declared inline rather than composed in from `Checkable` (#130).
+        listOf("@checks", "@accessibility", "@metadata", "@catalogId").forEach {
+            val decoded = json.decodeFromString<CatalogDefinition>(catalog(componentProperty = it))
+            assertEquals(setOf("Text"), decoded.components.keys, "`$it` should have been accepted")
+        }
+    }
+
+    @Test
+    fun an_at_prefixed_property_name_the_specification_does_not_reserve_is_still_refused() {
+        // The exemption is the four envelope keys, not the `@` namespace: a near miss, a bare `@`
+        // and the old unprefixed spelling with a sigil in front of it are all still names the
+        // catalog has no business declaring.
+        listOf("@foo", "@check", "@Checks", "@", "@@checks").forEach {
+            assertFailsWith<A2uiFormatException>("`$it` should have been refused") {
+                json.decodeFromString<CatalogDefinition>(catalog(componentProperty = it))
+            }
+        }
+    }
+
+    @Test
+    fun the_envelope_keys_are_not_exempt_as_function_arguments() {
+        // They are component-level keys. A function argument or a `$defs` entry that declares
+        // one is declaring an ordinary property under a name the rule refuses.
+        listOf("@checks", "@accessibility", "@metadata", "@catalogId").forEach {
+            val argument = assertFailsWith<A2uiFormatException>("`$it` as an argument") {
+                json.decodeFromString<CatalogDefinition>(catalog(functionArgument = it))
+            }
+            assertTrue(
+                argument.message.orEmpty().contains("property name in function `openUrl`"),
+                "refused for the wrong reason: ${argument.message}",
+            )
+        }
+    }
+
+    @Test
+    fun the_envelope_keys_are_not_exempt_in_the_catalogs_defs() {
+        listOf("@checks", "@accessibility", "@metadata", "@catalogId").forEach {
+            val defs = assertFailsWith<A2uiFormatException>("`$it` in `\$defs`") {
+                json.decodeFromString<CatalogDefinition>(
+                    catalogCarrying(
+                        """"${'$'}defs": {"anyComponent": {"type": "object",
+                            "properties": {"$it": {"type": "array"}}}}""",
+                    ),
+                )
+            }
+            assertTrue(
+                defs.message.orEmpty().contains("property name in the catalog's"),
+                "refused for the wrong reason: ${defs.message}",
+            )
+        }
+    }
+
+    @Test
+    fun the_envelope_keys_are_exempt_only_at_the_component_level() {
+        // Below the component object -- a nested object, an array item, a component-local
+        // `$defs` entry -- `@checks` names a value's property, not the envelope.
+        listOf(
+            """{"type": "object", "properties": {"style": {"type": "object",
+                "properties": {"@checks": {"type": "array"}}}}}""",
+            """{"type": "object", "properties": {"rows": {"type": "array",
+                "items": {"type": "object", "properties": {"@checks": {"type": "array"}}}}}}""",
+            """{"type": "object", "${'$'}defs": {"Row": {"type": "object",
+                "properties": {"@checks": {"type": "array"}}}}}""",
+        ).forEach { body ->
+            val failure = assertFailsWith<A2uiFormatException>(body) {
+                json.decodeFromString<CatalogDefinition>(catalogWithComponentBody(body))
+            }
+            assertTrue(
+                failure.message.orEmpty().contains("property name in component `Text`"),
+                "refused for the wrong reason: ${failure.message}",
+            )
+        }
+        // What applies to the component object itself is still its level.
+        listOf(
+            """{"allOf": [{"type": "object", "properties": {"@checks": {"type": "array"}}}]}""",
+            """{"type": "object", "if": {"properties": {"@metadata": {"type": "object"}}},
+                "then": {"properties": {"@accessibility": {"type": "object"}}}}""",
+        ).forEach { body ->
+            json.decodeFromString<CatalogDefinition>(catalogWithComponentBody(body))
+        }
+    }
+
+    @Test
     fun a_function_argument_name_that_is_not_an_identifier_is_refused() {
         val failure = assertFailsWith<A2uiFormatException> {
             json.decodeFromString<CatalogDefinition>(catalog(functionArgument = "target-url"))

@@ -22,7 +22,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * so the field holds no text of its own. That is the "immediately write the new string back to the
  * local data model path" the implementation guide asks for, and it is also what makes a field
  * agree with everything else bound to the same path: the `formatString` in the specification's
- * own `00_formatted-text` example updates as the field is typed into because both read the one
+ * own `scaffold-formatted-text` example updates as the field is typed into because both read the one
  * model.
  *
  * **A field whose `value` is not a data binding is read-only.** A literal, a function result, or

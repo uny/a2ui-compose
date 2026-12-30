@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import dev.ynagai.a2ui.core.protocol.A2uiJson
 import dev.ynagai.a2ui.core.protocol.BoundValue
 import dev.ynagai.a2ui.core.protocol.CheckRule
+import dev.ynagai.a2ui.core.protocol.Checkable
 import dev.ynagai.a2ui.core.protocol.DataBinding
 import dev.ynagai.a2ui.core.protocol.Severity
 import dev.ynagai.a2ui.core.protocol.ValidationResult
@@ -22,7 +23,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 
 /**
- * One failed `checks` rule, in the terms a widget needs to show it.
+ * One failed `@checks` rule, in the terms a widget needs to show it.
  *
  * The three fields are the ones the protocol's `ValidationResult` carries that a renderer acts on.
  * [message] is what to display, already resolved through the fallback the schema describes -- the
@@ -38,7 +39,9 @@ public data class A2uiCheckFailure internal constructor(
 )
 
 /**
- * The `checks` on this component that are currently failing, in the order the agent wrote them.
+ * The `@checks` on this component that are currently failing, in the order the agent wrote them.
+ *
+ * Read from [Checkable.KEY], and from the bare [Checkable.LEGACY_KEY] when that is absent.
  *
  * Evaluated on every read rather than cached, like every other bound property here: a check reads
  * the data model, so its answer changes as the user types.
@@ -67,7 +70,8 @@ public data class A2uiCheckFailure internal constructor(
  * [Severity.ERROR] alone, so that a `warning` says something without taking the action away.
  */
 public fun A2uiComponentScope.checkFailures(): List<A2uiCheckFailure> {
-    val raw = property("checks") as? JsonArray ?: return emptyList()
+    val raw = (property(Checkable.KEY) ?: property(Checkable.LEGACY_KEY)) as? JsonArray
+        ?: return emptyList()
     // Decoded one rule at a time, never as a whole `ListSerializer`. The list form is all-or-
     // nothing: `A2uiJson.strict` refuses an unknown key, so a single rule carrying one -- or a
     // single `condition` that is not a `BoundValue` -- would throw for the array and take every
@@ -83,6 +87,8 @@ public fun A2uiComponentScope.checkFailures(): List<A2uiCheckFailure> {
             null
         } else {
             A2uiCheckFailure(
+                // The schema puts a rule's message over one a condition *function* returns. None of
+                // the functions this library evaluates returns one, so the two orders agree here.
                 message = result.message ?: rule.message,
                 code = result.code,
                 severity = result.severity ?: Severity.DEFAULT,
@@ -159,7 +165,7 @@ private fun A2uiComponentScope.evaluateCondition(rule: CheckRule): ValidationRes
 private fun A2uiComponentScope.isAbsentPath(condition: BoundValue): Boolean {
     val binding = condition as? DataBinding ?: return false
     val model = surface?.dataModel ?: return false
-    val pointer = runCatching { JsonPointer.parse(binding.path) }.getOrNull() ?: return false
+    val pointer = runCatching { JsonPointer.parseBinding(binding.path) }.getOrNull() ?: return false
     return evaluationScope.resolve(model, pointer) == null
 }
 

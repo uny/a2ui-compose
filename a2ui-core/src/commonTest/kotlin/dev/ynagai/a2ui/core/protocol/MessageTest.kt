@@ -72,8 +72,8 @@ class MessageTest {
     fun `a component keeps its catalog-defined properties without interpreting them`() {
         val message = agent(
             """{"version":"1.0","createSurface":{"surfaceId":"s","components":[
-               {"id":"root","component":"Text","text":"hi","accessibility":{"label":"Greeting"},
-                "metadata":{"extensions":{"custom_theme":{"variant":"dark"}}}}]}}""",
+               {"id":"root","component":"Text","text":"hi","@accessibility":{"label":"Greeting"},
+                "@metadata":{"extensions":{"custom_theme":{"variant":"dark"}}}}]}}""",
         )
         val component = assertIs<CreateSurfaceMessage>(message).components!!.single()
         assertEquals("root", component.id)

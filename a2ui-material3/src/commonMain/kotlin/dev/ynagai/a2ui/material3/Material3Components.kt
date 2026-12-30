@@ -35,7 +35,7 @@ import dev.ynagai.a2ui.compose.ComponentRegistry
  * bind them to -- the guide says as much for `Tabs`. A `Modal` also intercepts its trigger's taps,
  * so a trigger carrying an `action` does not dispatch it; see [ModalRenderer].
  *
- * `checks` -- the catalog's `Checkable` mixin -- is honoured by every component that carries it. A
+ * `@checks` -- the catalog's `Checkable` mixin -- is honoured by every component that carries it. A
  * `Button` whose check fails is disabled, which is what the protocol asks for by name; a failing
  * input is captioned with the message. See [checkFailures][dev.ynagai.a2ui.compose.checkFailures],
  * where the rules are evaluated, which a host writing its own input renderer can call for the same

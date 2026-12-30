@@ -121,7 +121,7 @@ class GalleryStateTest {
     /**
      * The inspector shows the data model before the root component arrives.
      *
-     * `00_incremental.json` sends `updateDataModel` as its second message and the root only as its
+     * `scaffold-incremental.json` sends `updateDataModel` as its second message and the root only as its
      * third, so between those two steps the surface holds data but is not renderable. The pane used
      * to resolve through the *preview's* surface, which is null until the root lands, and so
      * reported `{}` over a surface that already held the data -- concealing the one progressive
@@ -171,10 +171,10 @@ class GalleryStateTest {
         // Named from the corpus rather than hand-written: what the Gallery steps through is the
         // specification's own examples, and a fixture here would let this pass while the real
         // corpus broke.
-        val simpleText = EXAMPLES.single { it.file == "00_simple-text.json" }
+        val simpleText = EXAMPLES.single { it.file == "scaffold-simple-text.json" }
 
         /** The corpus's own progressive-rendering example: six messages, two of them data. */
-        val incremental = EXAMPLES.single { it.file == "00_incremental.json" }
+        val incremental = EXAMPLES.single { it.file == "scaffold-incremental.json" }
 
         val anAction = ActionMessage(
             name = "submit",

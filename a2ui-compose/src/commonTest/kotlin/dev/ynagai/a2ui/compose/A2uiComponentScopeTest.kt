@@ -11,6 +11,7 @@ import dev.ynagai.a2ui.core.protocol.RendererToAgentMessage
 import dev.ynagai.a2ui.core.surface.EvaluationScope
 import dev.ynagai.a2ui.core.surface.JsonPointer
 import dev.ynagai.a2ui.core.surface.RenderLimits
+import dev.ynagai.a2ui.core.surface.iterate
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
@@ -148,6 +149,32 @@ class A2uiComponentScopeTest {
     }
 
     @Test
+    fun an_empty_path_inside_a_template_reads_and_writes_the_item_itself() {
+        val renderer = A2uiRenderer(A2uiRendererConfig.Default)
+        renderer.applyAll(
+            listOf(
+                """{"version":"1.0","createSurface":{"surfaceId":"$SURFACE",
+                  "dataModel":{"tasks":["Buy milk","Pay bills"]},"components":[
+                  {"id":"root","component":"List","children":{"componentId":"row","path":"/tasks"}},
+                  {"id":"row","component":"Text","text":{"@path":""},"dot":{"@path":"."}}]}}""",
+            ).map { A2uiJson.strict.decodeFromString(AgentToRendererMessage.serializer(), it) },
+        )
+        val row = A2uiComponentScope(
+            renderer, SURFACE,
+            renderer.state.surfaces.getValue(SURFACE).components.getValue("row"),
+            EvaluationScope.Root.iterate(JsonPointer.parse("/tasks"), 1), { BUDGET }, {},
+        )
+        assertEquals("Pay bills", row.string("text"))
+        assertEquals("Pay bills", row.string("dot"))
+        val pointer = assertNotNull(row.binding("text"))
+        assertEquals(JsonPointer.parse("/tasks/1"), pointer)
+        // Taken for the root, this write was refused, and what the user typed was lost.
+        row.write(pointer, JsonPrimitive("Done"))
+        assertEquals("Done", row.string("text"))
+        assertEquals("""{"tasks":["Buy milk","Done"]}""", row.surface?.dataModel.toString())
+    }
+
+    @Test
     fun an_event_action_sends_a_message_with_its_context_resolved() {
         val sent = mutableListOf<RendererToAgentMessage>()
         val scope = scopeFor("button", onMessage = { sent += it })
@@ -165,6 +192,19 @@ class A2uiComponentScopeTest {
         assertEquals("Ada", message.context.getValue("who").jsonPrimitive.content)
         assertEquals("x", message.context.getValue("lit").jsonPrimitive.content)
         assertEquals(FIXED_TIMESTAMP, message.timestamp)
+    }
+
+    @Test
+    fun an_event_names_its_component_s_catalog_only_when_the_surface_s_default_is_another() {
+        fun catalogSentFor(componentId: String): String? {
+            val sent = mutableListOf<RendererToAgentMessage>()
+            val action = A2uiJson.strict.decodeFromString(Action.serializer(), """{"event":{"name":"go"}}""")
+            scopeFor(componentId, onMessage = { sent += it }).dispatch(action)
+            return assertNotNull(sent.singleOrNull() as? ActionMessage).catalogId
+        }
+        assertNull(catalogSentFor("button"))
+        assertNull(catalogSentFor("same_catalog"))
+        assertEquals("urn:other", catalogSentFor("other_catalog"))
     }
 
     @Test
@@ -398,6 +438,8 @@ class A2uiComponentScopeTest {
             {"version":"1.0","updateComponents":{"surfaceId":"$SURFACE","components":[
               {"id":"root","component":"Column","children":["title","bound"]},
               {"id":"column","component":"Column","children":["title","bound"]},
+              {"id":"same_catalog","component":"Button","@catalogId":"CATALOG_ID","child":"title"},
+              {"id":"other_catalog","component":"Button","@catalogId":"urn:other","child":"title"},
               {"id":"title","component":"Text","text":"Hello"},
               {"id":"bound","component":"Text","text":{"@path":"/user/name"}},
               {"id":"list","component":"List","children":{"componentId":"row","path":"/items"}},

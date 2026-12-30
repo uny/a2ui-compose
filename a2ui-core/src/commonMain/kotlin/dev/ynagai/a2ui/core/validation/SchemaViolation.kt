@@ -400,6 +400,11 @@ internal fun JsonElement.describeLiteral(): String = when (this) {
  * written down instead.
  */
 internal fun matchesPattern(source: String, text: String, limits: ValidationLimits): FormatVerdict {
+    // `ComponentId` carries the UAX #31 pattern as an ordinary `pattern`. `Regex` cannot compile
+    // `\p{XID_Start}` on every target, so it is answered from the property tables here as it is for
+    // `patternProperties`. Ahead of the bounds below, which are the regex engine's: this is one pass
+    // over the text, and UNKNOWN would let an id through by being long.
+    matcher(source)?.let { return if (it(text)) FormatVerdict.VALID else FormatVerdict.INVALID }
     if (source.length > limits.maxPatternLength) return FormatVerdict.UNKNOWN
     if (text.length > limits.maxSubjectLength) return FormatVerdict.UNKNOWN
     val regex = try {

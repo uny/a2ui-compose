@@ -181,7 +181,7 @@ internal fun resolveDocuments(
  * @param directory a path under `spec/` whose `.json` files are all embedded, in addition to
  *   [documents].
  * @param namedConstants whether to emit a `const val` per document. A corpus that is only ever
- *   iterated does not need them, and the specification's example filenames (`00_simple-text.json`)
+ *   iterated does not need them, and the specification's example filenames (`scaffold-simple-text.json`)
  *   are not identifiers.
  */
 fun Project.embedSpecDocuments(

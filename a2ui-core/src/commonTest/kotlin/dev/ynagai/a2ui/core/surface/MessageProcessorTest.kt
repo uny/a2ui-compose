@@ -94,9 +94,13 @@ class MessageProcessorTest {
         assertFailsWith<A2uiStateException> {
             fold("""{"version": "1.0", "updateDataModel": {"surfaceId": "s", "value": {}}}""")
         }
-        assertFailsWith<A2uiStateException> {
-            fold("""{"version": "1.0", "deleteSurface": {"surfaceId": "s"}}""")
-        }
+    }
+
+    @Test
+    fun `deleting a surface that does not exist does nothing and reports nothing`() {
+        val result = fold(created, """{"version": "1.0", "deleteSurface": {"surfaceId": "other"}}""")
+        assertEquals(setOf("s"), result.state.surfaces.keys)
+        assertEquals(fold(created).effects, result.effects)
     }
 
     @Test

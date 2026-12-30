@@ -892,4 +892,7 @@ private val ANNOTATION_KEYWORDS: Set<String> = setOf(
     "deprecated", "readOnly", "writeOnly", "discriminator",
     "returnType", "allowedCallers", "requiresUserActivation", "allowedParents", "allowedChildren",
     "metadata", "catalogId", "protocolVersion", "instructions", "components", "functions",
+    // Marks a string as a URL and says what it is loaded for. It is addressed to the renderer's URL
+    // policy; it does not constrain the string.
+    "x-a2ui-url-context", "x-deprecated-reason",
 )

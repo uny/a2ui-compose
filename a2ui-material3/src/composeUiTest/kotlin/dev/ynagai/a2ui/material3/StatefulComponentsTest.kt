@@ -169,7 +169,7 @@ class StatefulComponentsTest {
     @Test
     fun the_triggers_own_action_does_not_dispatch_when_the_modal_takes_the_tap() = runComposeUiTest {
         // The documented cost of intercepting in the `Initial` pass, asserted so it stays a
-        // decision rather than becoming a surprise. The trigger in the corpus's own `36_modal`
+        // decision rather than becoming a surprise. The trigger in the corpus's own `modal`
         // carries an `openModalEvent`, and this is what happens to it.
         val sent = mutableListOf<RendererToAgentMessage>()
         setContent { Surface(rendererFor(MODAL), onMessage = { sent += it }) }
@@ -527,7 +527,7 @@ class StatefulComponentsTest {
             {"id":"root","component":"Modal","trigger":"open","content":"body"},
             {"id":"open","component":"Button","child":"open_label",
              "action":{"event":{"name":"openModalEvent"}},
-             "checks":[{"condition":{"@call":"required","args":{"value":""}},"message":"not yet"}]},
+             "@checks":[{"condition":{"@call":"required","args":{"value":""}},"message":"not yet"}]},
             {"id":"open_label","component":"Text","text":"Open"},
             {"id":"body","component":"Text","text":"the content"}
         ]"""

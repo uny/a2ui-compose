@@ -88,11 +88,21 @@ speaks the earlier draft and does not read what current agents send:
 | Envelope `version`, capabilities key | `"v1.0"` | `"1.0"` |
 | Data binding | `{"path": "/x"}` | `{"@path": "/x"}`; `{"path": …}` is a plain object |
 | Function call | `{"call": "f", …}` | `{"@call": "f", …}` |
+| Empty or `.` path of a binding or list template | the whole data model; a member named `.` | the item a list template is drawing; the whole data model outside one |
+| Component envelope keys | `catalogId`, `accessibility`, `metadata`, `checks` | `@catalogId`, `@accessibility`, `@metadata`, `@checks` |
+| Component `id` | any string | a UAX #31 identifier: `user_card`, not `user-card` |
 | `updateDataModel` of `/items/0` on an empty model | `{"items": {"0": …}}` | `{"items": […]}` |
 | `null` written at `/xs/1` of `[1, 2, 3]` | `[1, 3]` | `[1, null, 3]` |
 | Write at `/xs/-` | appends | refused |
 | Write at `/xs/5` of `[1, 2]` | refused | pads with `null` (up to index 10000) |
 | Write at `/a/b` where `/a` is a string | replaces it with an object | refused |
+
+**The bare envelope keys are still read**, as the upstream SDKs read them while agents move over: a
+component that carries `checks` and no `@checks` is checked by it. Only the `@` forms are written.
+Decoding does not know the catalog, so a catalog that declares a property of its own named
+`catalogId`, `accessibility` or `metadata` has it read as the envelope unless the component also
+carries the `@` form or, for the last two, the value is not one the envelope could hold.
+`CatalogValidator` refuses an `id` that is not an identifier; decoding and drawing do not.
 
 ### UAX #31 is enforced on catalogs and in `formatString`
 
@@ -156,7 +166,7 @@ the Gallery instead; Android has no equivalent, because the Gallery does not bui
 |:--|:--|
 | `dev.ynagai.a2ui:a2ui-core` | Protocol types, v1.0 message parsing and serialization, data model and JSON Pointer binding, function evaluation, validation. **No Compose dependency.** |
 | `dev.ynagai.a2ui:a2ui-compose` | `A2uiSurface`, `A2uiRenderer`, the component registry, and the bounds that keep an agent's payload from outgrowing a composition. Depends on `compose.runtime` and `compose.ui` — **no design system.** |
-| `dev.ynagai.a2ui:a2ui-material3` | All eighteen of the catalog's components drawn with Material 3 -- every component the specification's forty-three examples name. `Video` and `AudioPlayer` draw a media component's frame and play nothing: there is no player in Compose Multiplatform, and a host with a media stack registers its own renderer for the two. `Tabs` and `Modal` hold state the agent cannot see or set, which is what the guide asks for; activating a `Modal`'s `Button` trigger -- by tap, key or screen reader -- opens it, so a trigger carrying an `action` does not dispatch it. A `Modal` used as another `Modal`'s trigger opens nothing of its own: an enabled `Button` inside it opens the outer dialog instead. One gap remains for a trigger built on another interactive control, such as a host's own renderer registered as `Button` or a `CheckBox`: its taps are intercepted, but a keyboard or a screen reader activating it still reaches that control. `checks`, the catalog's renderer-side validation, is honoured: a `Button` whose check fails is disabled and a failing input is captioned with the message. Almost every string on a surface is the agent's own; the five that cannot be (a picker dialog's confirm and cancel, a filter field's label, a modal's close button, a video's frame) come from `LocalA2uiStrings`, English until a host provides otherwise. `Image` draws through a host-provided `A2uiImageLoader`, and a described placeholder without one -- this library fetches nothing itself, and a loader that does is handed the agent's URL unvetted. `Text` draws its Markdown through `LocalA2uiMarkdownRenderer`: by default a parser-free subset (headings, emphasis, code spans) that passes lists, tables, block quotes and code fences through as their literal characters. `a2ui-material3-markdown` below is the renderer for the rest, and a host with one of its own provides it there and keeps everything else `Text` does -- and is handed the agent's text unvetted and unbounded, links included, which the default reduces to their labels so that nothing can open a URL past `openUrl`. Every leaf and framed component carries a uniform 8dp margin (the guide's Leaf-Margin Strategy), which `Text`, `Button` and `TextField` did not have before. |
+| `dev.ynagai.a2ui:a2ui-material3` | All eighteen of the catalog's components drawn with Material 3 -- every component the specification's forty-three examples name. `Video` and `AudioPlayer` draw a media component's frame and play nothing: there is no player in Compose Multiplatform, and a host with a media stack registers its own renderer for the two. `Tabs` and `Modal` hold state the agent cannot see or set, which is what the guide asks for; activating a `Modal`'s `Button` trigger -- by tap, key or screen reader -- opens it, so a trigger carrying an `action` does not dispatch it. A `Modal` used as another `Modal`'s trigger opens nothing of its own: an enabled `Button` inside it opens the outer dialog instead. One gap remains for a trigger built on another interactive control, such as a host's own renderer registered as `Button` or a `CheckBox`: its taps are intercepted, but a keyboard or a screen reader activating it still reaches that control. `@checks`, the catalog's renderer-side validation, is honoured: a `Button` whose check fails is disabled and a failing input is captioned with the message. Almost every string on a surface is the agent's own; the five that cannot be (a picker dialog's confirm and cancel, a filter field's label, a modal's close button, a video's frame) come from `LocalA2uiStrings`, English until a host provides otherwise. `Image` draws through a host-provided `A2uiImageLoader`, and a described placeholder without one -- this library fetches nothing itself, and a loader that does is handed the agent's URL unvetted. `Text` draws its Markdown through `LocalA2uiMarkdownRenderer`: by default a parser-free subset (headings, emphasis, code spans) that passes lists, tables, block quotes and code fences through as their literal characters. `a2ui-material3-markdown` below is the renderer for the rest, and a host with one of its own provides it there and keeps everything else `Text` does -- and is handed the agent's text unvetted and unbounded, links included, which the default reduces to their labels so that nothing can open a URL past `openUrl`. Every leaf and framed component carries a uniform 8dp margin (the guide's Leaf-Margin Strategy), which `Text`, `Button` and `TextField` did not have before. |
 | `dev.ynagai.a2ui:a2ui-material3-markdown` | `Material3MarkdownRenderer`, an `A2uiMarkdownRenderer` that draws the blocks the default passes through -- lists (ordered, unordered, nested), block quotes, GFM tables, fenced and indented code, thematic breaks -- on top of `org.jetbrains:markdown`, which is the dependency that keeps it out of `a2ui-material3`. Installed with one `CompositionLocalProvider` line; `Text` keeps the variant's style and the leaf margin, so a caption's list shrinks with the caption. The specification's exclusions hold: links are their labels with no `LinkAnnotation` attached, images are their alt text, raw HTML is not drawn. Bounded the way the default is -- above the same 16,384 characters the text is drawn verbatim -- and separately in nesting depth, since the parser accepts a depth the stack on wasmJs would not. Every block converts to a value the tests compare, so the conversion is pinned on every target and the composition only draws. |
 
 ### Locale formatting is opt-in, and the default is a placeholder
@@ -200,7 +210,7 @@ weightless child is `flex: 0 1 auto` — drawn at its preferred size, shrunk in 
 container is short of room, never below its minimum — and a weighted child grows into what is
 left. Compose's `Row` measures weightless children in order, each against whatever its
 predecessors left, so a column of text that wraps at the row's full width leaves the price beside
-it measuring at zero: the specification's `13_coffee-order` with a long item name, and every
+it measuring at zero: the specification's `coffee-order` with a long item name, and every
 label/value pair in the corpus once the label is long enough
 ([a2ui-project/a2ui#2710](https://github.com/a2ui-project/a2ui/issues/2710)). The two containers
 here are a `Layout` that asks its children their preferred and minimum sizes first and shares the
@@ -250,7 +260,7 @@ surface catches the refusal. Give such a surface explicit bounds.
 
 One deliberate departure from flexbox: a child with an explicit `weight` is measured to exactly
 its share, even below its own minimum. The web would hold it at its min-content and let the row
-overflow; here the agent asked for proportions — `33_financial-data-grid` is four weighted columns
+overflow; here the agent asked for proportions — `financial-data-grid` is four weighted columns
 — and a grid whose widest figure pushes the row off a phone is worse than a cell that wraps.
 
 `align: stretch`, the catalog's default on the cross axis, stretches a row's and a column's children

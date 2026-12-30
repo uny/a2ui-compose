@@ -122,7 +122,7 @@ public class GalleryState(
      * The surface the inspection panes read: the renderable one, or any surface that exists.
      *
      * Deliberately not [surface], which is the *preview's* and is null until the root component
-     * arrives. `00_incremental.json` sends its data model one message before that root, so a pane
+     * arrives. `scaffold-incremental.json` sends its data model one message before that root, so a pane
      * keyed to renderability shows `{}` over a surface that already holds the data -- hiding
      * exactly the progressive-rendering step the stepper exists to make visible.
      */

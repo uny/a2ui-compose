@@ -130,7 +130,7 @@
             "@path": "/contact/email"
           },
           "variant": "shortText",
-          "checks": [
+          "@checks": [
             {
               "condition": {
                 "@call": "required",
@@ -177,7 +177,7 @@
             "@path": "/contact/phone"
           },
           "variant": "shortText",
-          "checks": [
+          "@checks": [
             {
               "condition": {
                 "@call": "regex",

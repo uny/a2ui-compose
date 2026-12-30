@@ -164,6 +164,17 @@ class FunctionEvaluatorTest {
         assertEquals(false, evaluator.valid(call(wire)))
     }
 
+    @Test
+    fun lengthOfAnArrayIsItsElementCount() {
+        val evaluator = context("""{"picked":["a","b"]}""")
+        fun check(value: String, bounds: String) =
+            evaluator.evaluate(call("""{"@call":"length","args":{"value":$value,$bounds}}"""))
+        assertEquals(json("""{"valid":true}"""), check("""{"@path":"/picked"}""", """"min":2,"max":2"""))
+        assertEquals(json("""{"valid":false,"code":"TOO_SHORT"}"""), check("""{"@path":"/picked"}""", """"min":3"""))
+        assertEquals(json("""{"valid":false,"code":"TOO_LONG"}"""), check("""["a","b","c"]""", """"max":2"""))
+        assertEquals(json("""{"valid":false,"code":"TOO_SHORT"}"""), check("[]", """"min":1"""))
+    }
+
     // ---- numeric ----------------------------------------------------------------------
 
     @Test
@@ -321,7 +332,7 @@ class FunctionEvaluatorTest {
         // `"returnType": "validationResult"` — the object this evaluator builds — while the basic
         // catalog implementation guide's prose for the same five says each returns `true` or
         // `false`, and `and`/`or`/`not` are typed `boolean` under either reading. Both
-        // `09_login-form` and `32_advanced-form-validator` then write
+        // `login-form` and `advanced-form-validator` then write
         // `and(values: [email(...), length(...)])`, nesting one inside the other. Refusing that
         // would fail the payloads the specification ships to demonstrate `checks`.
         val evaluator = context("""{"email":"ada@example.com","blank":""}""")

@@ -93,7 +93,7 @@ class PhoneWidthLayoutTest {
          * row overflows its edge, as a flex row on the web would. Every text still has to have
          * room -- that is the claim under test -- and only the edge is let go.
          */
-        val OVERFLOWS_A_PHONE = setOf("30_live-invitation-builder.json")
+        val OVERFLOWS_A_PHONE = setOf("live-invitation-builder.json")
 
         /** Tall enough that nothing is height-constrained. */
         val SURFACE_HEIGHT = 2000.dp

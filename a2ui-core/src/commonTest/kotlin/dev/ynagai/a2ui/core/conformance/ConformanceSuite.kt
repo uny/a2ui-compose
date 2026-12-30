@@ -154,13 +154,13 @@ internal fun verdict(
     limits: ValidationLimits = ValidationLimits.DEFAULT,
     validator: CatalogValidator = VALIDATOR,
 ): SchemaValidation = when (case.suite.target) {
-    SchemaTarget.AgentToRenderer -> validator.validateMessage(
+    SchemaTarget.AgentToRenderer -> validator.validateAgainstSchema(
         message = case.data,
         direction = MessageDirection.AGENT_TO_RENDERER,
         catalogId = case.suite.catalogId,
     )
 
-    SchemaTarget.RendererToAgent -> validator.validateMessage(
+    SchemaTarget.RendererToAgent -> validator.validateAgainstSchema(
         message = case.data,
         direction = MessageDirection.RENDERER_TO_AGENT,
         catalogId = case.suite.catalogId,

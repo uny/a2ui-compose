@@ -136,7 +136,7 @@ class GalleryIntegrationTest {
     /**
      * "Changes in one component dynamically update dependent components."
      *
-     * `30_live-invitation-builder.json` is the corpus's own case for this: an editor column of
+     * `live-invitation-builder.json` is the corpus's own case for this: an editor column of
      * inputs beside a preview card whose `Text`s bind to the same paths. Nothing sends the preview
      * an update -- it re-reads the data model the field wrote.
      */
@@ -166,7 +166,7 @@ class GalleryIntegrationTest {
     /**
      * "Actions emitted from nested templates (like Lists) contain correctly resolved data scopes."
      *
-     * `00_incremental.json` templates a `Column` over `/restaurants` and, in its last message,
+     * `scaffold-incremental.json` templates a `Column` over `/restaurants` and, in its last message,
      * gives each instance a `Button` whose action context binds the *relative* path `title`. Four
      * identical buttons are on screen; the third has to say the third restaurant's name.
      *
@@ -308,11 +308,11 @@ class GalleryIntegrationTest {
     }
 
     private companion object {
-        val simpleText = EXAMPLES.single { it.file == "00_simple-text.json" }
-        val rowLayout = EXAMPLES.single { it.file == "00_row-layout.json" }
-        val loginForm = EXAMPLES.single { it.file == "00_simple-login-form.json" }
-        val incremental = EXAMPLES.single { it.file == "00_incremental.json" }
-        val invitationBuilder = EXAMPLES.single { it.file == "30_live-invitation-builder.json" }
+        val simpleText = EXAMPLES.single { it.file == "scaffold-simple-text.json" }
+        val rowLayout = EXAMPLES.single { it.file == "scaffold-row-layout.json" }
+        val loginForm = EXAMPLES.single { it.file == "scaffold-simple-login-form.json" }
+        val incremental = EXAMPLES.single { it.file == "scaffold-incremental.json" }
+        val invitationBuilder = EXAMPLES.single { it.file == "live-invitation-builder.json" }
 
         /** A string no example contains, so its appearance can only be what was typed. */
         const val PARTY_NAME = "Ynagai's Housewarming"

@@ -74,7 +74,7 @@ public object GalleryTags {
     public const val DATA_MODEL: String = "gallery:data-model"
     public const val ACTION_LOG: String = "gallery:action-log"
 
-    /** The tag of the row that selects [file], e.g. `gallery:sample:00_simple-text.json`. */
+    /** The tag of the row that selects [file], e.g. `gallery:sample:scaffold-simple-text.json`. */
     public fun sample(file: String): String = "gallery:sample:$file"
 }
 
@@ -310,7 +310,7 @@ private fun Stepper(state: GalleryState) {
  * **The preview scrolls, so the surface is measured with an unbounded height, and vertical layout
  * that needs a bounded one does not take effect here.** A `Column` whose `justify` spreads its
  * children reaches `fillMaxHeight()` against an infinite constraint and wraps instead --
- * `00_complex-layout.json`'s `spaceBetween` and `00_interactive-button.json`'s `center` both look
+ * `scaffold-complex-layout.json`'s `spaceBetween` and `scaffold-interactive-button.json`'s `center` both look
  * like `start` in this pane -- and a child granted `weight` down a column measures at zero.
  * Horizontal layout, which is what most of the corpus exercises, is unaffected.
  *

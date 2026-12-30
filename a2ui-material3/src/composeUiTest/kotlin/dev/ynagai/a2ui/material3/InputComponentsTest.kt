@@ -883,11 +883,11 @@ class InputComponentsTest {
         val VALIDATED = """[
           {"id":"root","component":"Column","children":["email","submit"]},
           {"id":"email","component":"TextField","label":"Email","value":{"@path":"/email"},
-           "checks":[{"condition":{"@call":"required","args":{"value":{"@path":"/email"}}},
+           "@checks":[{"condition":{"@call":"required","args":{"value":{"@path":"/email"}}},
                       "message":"Email is required"}]},
           {"id":"submit","component":"Button","child":"submit_label","variant":"primary",
            "action":{"event":{"name":"signIn"}},
-           "checks":[{"condition":{"@call":"required","args":{"value":{"@path":"/email"}}},
+           "@checks":[{"condition":{"@call":"required","args":{"value":{"@path":"/email"}}},
                       "message":"Fix the errors first"}]},
           {"id":"submit_label","component":"Text","text":"Sign in"}
         ]"""
@@ -895,10 +895,10 @@ class InputComponentsTest {
         val WARNED = """[
           {"id":"root","component":"Column","children":["amount","submit"]},
           {"id":"amount","component":"TextField","label":"Amount","value":{"@path":"/email"},
-           "checks":[{"condition":{"@path":"/unusual"}}]},
+           "@checks":[{"condition":{"@path":"/unusual"}}]},
           {"id":"submit","component":"Button","child":"submit_label",
            "action":{"event":{"name":"submit"}},
-           "checks":[{"condition":{"@path":"/unusual"}}]},
+           "@checks":[{"condition":{"@path":"/unusual"}}]},
           {"id":"submit_label","component":"Text","text":"Submit"}
         ]"""
     }

@@ -21,6 +21,8 @@ No floor moves: Kotlin, Compose Multiplatform, `compileSdk` and `minSdk` are tho
 - **Data model writes** follow the JSON Pointer rules the upstream SDKs share: a `null` leaves a hole in
   an array instead of removing the element, `-` no longer appends, and a write does not pass through a
   string, number or boolean (#129).
+- **`__proto__`, `constructor` and `prototype` are refused as path segments**, on read and on write. A
+  binding to `/car/constructor` reads as absent (#129).
 - **Checks fail where they used to be skipped.** A condition that holds an explicit `null`, is a
   function returning `null`, or is not a boolean now fails unless it reads as true, so a `Button` it
   gates is disabled. A path whose data has not arrived is still skipped (#133, #138, #140).
@@ -101,7 +103,9 @@ To remove a row, write the whole array without it. To append, write at the index
 **3. Recompile, and change these if you use them:**
 
 - A renderer of your own that reads `property("checks")`: call `checkFailures()`, or read `Checkable.KEY`.
-- A custom catalog whose function schemas name the `call` property: rename it to `@call`.
+- A custom catalog whose function schemas name the `call` property: rename it to `@call`. The old one still
+  decodes, but `CatalogValidator` then refuses every call to its functions.
+- Data with a key named `constructor`, `prototype` or `__proto__` that a binding reads: rename the key.
 - `JsonPointer.parse` on the path of a binding in a list template: use `JsonPointer.parseBinding`.
 - `A2ui.PROTOCOL_VERSION` is a `const`, so a module that is not recompiled keeps the value `"v1.0"`.
 

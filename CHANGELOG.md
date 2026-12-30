@@ -112,8 +112,8 @@ To remove a row, write the whole array without it. To append, write at the index
 
 **4. Try the forms that gate a `Button` with checks.** A condition that holds an
 explicit `null`, or a value that is not a boolean, used to be skipped. Now `null`, `0`, an array, an
-object without a boolean `valid`, and any string but `"true"` disable the button; `"true"` and other
-numbers leave it enabled.
+object without a boolean `valid`, and any string but `"true"` disable the button; `"true"`, in any letter
+case, and other numbers leave it enabled.
 
 ### Known limitations
 

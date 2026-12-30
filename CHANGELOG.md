@@ -102,15 +102,18 @@ To remove a row, write the whole array without it. To append, write at the index
 
 **3. Recompile, and change these if you use them:**
 
-- A renderer of your own that reads `property("checks")`: call `checkFailures()`, or read `Checkable.KEY`.
+- A renderer of your own that reads `property("checks")`: call `checkFailures()`, or read
+  `Checkable.KEY` and fall back to `Checkable.LEGACY_KEY`.
 - A custom catalog whose function schemas name the `call` property: rename it to `@call`. The old one still
   decodes, but `CatalogValidator` then refuses every call to its functions.
 - Data with a key named `constructor`, `prototype` or `__proto__` that a binding reads: rename the key.
 - `JsonPointer.parse` on the path of a binding in a list template: use `JsonPointer.parseBinding`.
 - `A2ui.PROTOCOL_VERSION` is a `const`, so a module that is not recompiled keeps the value `"v1.0"`.
 
-**4. Try the forms that gate a `Button` with checks.** One whose condition is `null` or not a boolean was
-enabled and is now disabled.
+**4. Try the forms that gate a `Button` with checks.** A condition that holds an
+explicit `null`, or a value that is not a boolean, used to be skipped. Now `null`, `0`, an array, an
+object without a boolean `valid`, and any string but `"true"` disable the button; `"true"` and other
+numbers leave it enabled.
 
 ### Known limitations
 

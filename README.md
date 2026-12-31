@@ -80,10 +80,11 @@ schemas, catalogs, test cases and examples are all taken at one upstream revisio
 [`a2ui-core/spec/README.md`](a2ui-core/spec/README.md), and the specification's own test cases and
 the cross-SDK data model suites run in `a2ui-core`'s tests.
 
-v1.0 changed its wire format on the way to current, and the unreleased line follows it. `0.3.0`
-speaks the earlier draft and does not read what current agents send:
+v1.0 changed its wire format on the way to current, and `0.4.0` follows it. `0.3.0` speaks the
+earlier draft and does not read what current agents send. [Migrating from
+0.3.0](CHANGELOG.md#migrating-from-030) says what to change:
 
-| | `0.3.0` | Current v1.0 |
+| | `0.3.0` | `0.4.0` |
 |:--|:--|:--|
 | Envelope `version`, capabilities key | `"v1.0"` | `"1.0"` |
 | Data binding | `{"path": "/x"}` | `{"@path": "/x"}`; `{"path": …}` is a plain object |
